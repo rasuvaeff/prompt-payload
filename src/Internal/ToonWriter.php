@@ -408,29 +408,20 @@ final readonly class ToonWriter
             return str_ends_with($shortest, '.0') ? substr($shortest, 0, -2) : $shortest;
         }
 
-        preg_match('/\A(-?)(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?\z/i', $shortest, $m);
+        // var_export() switches to `d.dddE±x` below 1e-4 and from 1e20 up.
+        preg_match('/\A(-?)(\d)\.(\d+)E([+-]\d+)\z/', $shortest, $m);
         $sign = $m[1];
-        $digits = $m[2] . ($m[3] ?? '');
-        $point = \strlen($m[2]) + (int) ($m[4] ?? 0);
-        $trimmed = ltrim($digits, '0');
-        $point -= \strlen($digits) - \strlen($trimmed);
-        $digits = rtrim($trimmed, '0');
-        $magnitude = $point - 1;
+        $digits = rtrim($m[2] . $m[3], '0');
+        $exponent = (int) $m[4];
 
-        if ($magnitude < -6 || $magnitude >= 21) {
-            $mantissa = $digits[0] . (\strlen($digits) > 1 ? '.' . substr($digits, 1) : '');
-
-            return $sign . $mantissa . 'e' . ($magnitude < 0 ? '-' : '+') . abs($magnitude);
+        if ($exponent < -6 || $exponent >= 21) {
+            return $sign . $digits[0] . (\strlen($digits) > 1 ? '.' . substr($digits, 1) : '') . 'e' . ($exponent < 0 ? '-' : '+') . abs($exponent);
         }
 
-        if ($point <= 0) {
-            return $sign . '0.' . str_repeat('0', -$point) . $digits;
+        if ($exponent < 0) {
+            return $sign . '0.' . str_repeat('0', -$exponent - 1) . $digits;
         }
 
-        if ($point >= \strlen($digits)) {
-            return $sign . $digits . str_repeat('0', $point - \strlen($digits));
-        }
-
-        return $sign . substr($digits, 0, $point) . '.' . substr($digits, $point);
+        return $sign . str_pad($digits, $exponent + 1, '0');
     }
 }

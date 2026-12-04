@@ -126,6 +126,19 @@ final class ToonEncoderTest
         yield 'above, with digits' => [1.5E21, '1.5e+21'];
         yield 'integral' => [3.0, '3'];
         yield 'shortest digits' => [0.1, '0.1'];
+        yield 'plain down to 1e-4' => [0.0001, '0.0001'];
+        yield 'five places' => [0.00001, '0.00001'];
+        yield 'five places with digits' => [0.0000125, '0.0000125'];
+        yield 'negative, five places' => [-0.000025, '-0.000025'];
+        yield 'six places with digits' => [0.0000015, '0.0000015'];
+        yield 'exponent with digits below' => [1.25E-7, '1.25e-7'];
+        yield 'sixteen digits' => [1.0E15, '1000000000000000'];
+        yield 'fraction at sixteen digits' => [-1234567890123456.5, '-1234567890123456.5'];
+        yield 'twenty-one digits' => [1.2345678901234568E20, '123456789012345680000'];
+        yield 'negative, largest plain' => [-1.0E20, '-100000000000000000000'];
+        yield 'negative exponent form' => [-1.5E21, '-1.5e+21'];
+        yield 'largest float' => [PHP_FLOAT_MAX, '1.7976931348623157e+308'];
+        yield 'smallest float' => [PHP_FLOAT_EPSILON, '2.220446049250313e-16'];
     }
 
     public function keepsTheSerializePrecisionSetting(): void
