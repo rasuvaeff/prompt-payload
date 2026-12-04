@@ -106,6 +106,48 @@ final class ToonEncoderTest
         yield 'seventeen' => [17];
     }
 
+    #[DataProvider('numberProvider')]
+    public function writesCanonicalNumbers(float $number, string $text): void
+    {
+        Assert::same((new ToonEncoder())->encode($number)->text, $text);
+    }
+
+    public static function numberProvider(): iterable
+    {
+        yield 'zero' => [0.0, '0'];
+        yield 'minus zero' => [-0.0, '0'];
+        yield 'fraction' => [123.456, '123.456'];
+        yield 'negative fraction' => [-0.5, '-0.5'];
+        yield 'smallest plain' => [0.000001, '0.000001'];
+        yield 'below the plain range' => [1.0E-7, '1e-7'];
+        yield 'below, with digits' => [-2.5E-8, '-2.5e-8'];
+        yield 'largest plain' => [1.0E20, '100000000000000000000'];
+        yield 'at the exponent bound' => [1.0E21, '1e+21'];
+        yield 'above, with digits' => [1.5E21, '1.5e+21'];
+        yield 'integral' => [3.0, '3'];
+        yield 'shortest digits' => [0.1, '0.1'];
+    }
+
+    public function keepsTheSerializePrecisionSetting(): void
+    {
+        $before = ini_get('serialize_precision');
+        (new ToonEncoder())->encode(0.1);
+
+        Assert::same(ini_get('serialize_precision'), $before);
+    }
+
+    public function writesAnEmptyInnerArrayWithTheDelimiter(): void
+    {
+        Assert::same((new ToonEncoder(delimiter: ToonDelimiter::Pipe))->encode(['t' => [[]]])->text, "t[1|]:\n  - [0|]:");
+    }
+
+    public function writesAKeyedTableWithTheDelimiter(): void
+    {
+        $value = JsonObject::fromPairs([['m', JsonObject::fromPairs([['a', ['x' => 1, 'y' => 2]], ['b', ['x' => 3, 'y' => 4]]])]]);
+
+        Assert::same((new ToonEncoder(delimiter: ToonDelimiter::Pipe))->encode($value)->text, "m[2:|]{x|y}:\n  a: 1|2\n  b: 3|4");
+    }
+
     public function numbersDoNotDependOnSerializePrecision(): void
     {
         $previous = (string) ini_get('serialize_precision');
@@ -121,7 +163,7 @@ final class ToonEncoderTest
         Assert::same($encoded->compactJsonBytes, \strlen('[0.1,1.0e+100]'));
     }
 
-    public function rejectsInvalidInputBeforeTheLibrarySeesIt(): void
+    public function rejectsInvalidInputBeforeWriting(): void
     {
         $failure = Failure::of(static fn(): mixed => (new ToonEncoder())->encode(['a' => [NAN]]));
 
