@@ -16,3 +16,4 @@
 /build export-ignore
 /Makefile export-ignore
 /bin export-ignore
+/tools export-ignore

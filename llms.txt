@@ -1,7 +1,6 @@
 # prompt-payload
 
-Token-efficient serialization of structured data for LLM prompts. Pre-release:
-the 0.1.0 API is complete.
+Token-efficient serialization of structured data for LLM prompts.
 
 Install:
 

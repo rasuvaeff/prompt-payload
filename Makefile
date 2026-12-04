@@ -9,7 +9,7 @@ DOCKER_HOST := docker run --rm --network host -v "$(PWD)":/app -w /app
 PCOV_BOOTSTRAP := apk add --no-cache $$PHPIZE_DEPS >/dev/null && pecl install pcov >/dev/null && docker-php-ext-enable pcov
 
 .PHONY: bench build cs cs-fix psalm test mutation rector rector-fix install normalize require-checker \
-       test-coverage test-coverage-ci update-deps release-check bc-check audit-package help
+       test-coverage test-coverage-ci update-deps release-check bc-check audit-package help token-table
 
 install:
 	$(DOCKER) composer install --no-interaction --no-progress --prefer-dist
@@ -97,3 +97,11 @@ help:
 
 audit-package:
 	@if [ -f ../bin/package-audit ]; then bash ../bin/package-audit "$(CURDIR)"; else echo "package-audit: available only inside the monorepo"; fi
+
+# Token table for README: renders tools/token-table/datasets in every notation and
+# counts tokens with the tiktoken version pinned in requirements.txt. Needs network
+# (pip, and tiktoken downloads its encodings on first use).
+token-table:
+	mkdir -p build
+	$(DOCKER) php tools/token-table/render.php > build/token-table.jsonl
+	docker run --rm -u "$(shell id -u):$(shell id -g)" -e HOME=/tmp -v "$(PWD)":/app -w /app python:3.12-slim sh -c 'pip install -q --user -r tools/token-table/requirements.txt && python tools/token-table/count.py < build/token-table.jsonl' > tools/token-table/RESULTS.md

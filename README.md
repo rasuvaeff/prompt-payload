@@ -14,10 +14,6 @@ Token-efficient serialization of structured data for LLM prompts: TOON, CSV and 
 
 > Using an AI coding assistant? [llms.txt](llms.txt) contains a compact API reference you can share with the model.
 
-## Status
-
-Pre-release: the 0.1.0 API is in place, the release itself is pending.
-
 ## Requirements
 
 - PHP 8.3+
@@ -158,6 +154,36 @@ break adds no line, an empty block has 0 lines.
 | `SizeMetric` / `ByteSizeMetric` | size of prompt text |
 | `InvalidPayload` | `path` and `reason` of a refused value |
 
+## Measurements
+
+Token counts for the synthetic datasets in `tools/token-table/datasets/`,
+full prompt (fixed task + format hint + fenced block), tiktoken 0.14.0
+`o200k_base`, against the same prompt with compact JSON. **Bold** is what
+`AutoEncoder` picks by bytes. Full table, `cl100k_base` included:
+[tools/token-table/RESULTS.md](tools/token-table/RESULTS.md); `make token-table`
+regenerates it.
+
+| Dataset | Shape | Default `json_encode` | TOON | CSV |
+|---|---|---|---|---|
+| `player_stats` | 48 rows of numbers | +0.0% | **−37.5%** | — |
+| `match_report` | object with two tables | +0.0% | **−29.3%** | — |
+| `english_messages` | 100 rows of English text | +0.0% | −16.4% | **−25.4%** |
+| `messages` | 200 rows of Cyrillic text | +465.7% | −10.8% | **−14.3%** |
+| `short_table` | 5 rows of strings | +146.8% | +38.5% | **−7.3%** |
+| `tool_feed` | 20 items with nested objects | +331.3% | +16.8% | — (**JSON**) |
+| `articles` | 10 long multi-line texts | +673.7% | +5.1% | — (**JSON**) |
+
+On these datasets `AutoEncoder` never produced a prompt with more tokens than
+compact JSON. The largest saving on non-Latin text comes from not escaping
+Unicode at all. TOON loses on nested tool output, which is why choosing per
+payload matters. These are token counts only: answer quality across notations
+was not measured.
+
+CPU (`composer bench`, 500 rows × 6 string columns, PHP 8.5): `json_encode`
+0.45 ms, `CompactJsonEncoder` 2.3 ms, `CsvEncoder` 3.1 ms, `ToonEncoder` 5.2 ms,
+`AutoEncoder` 6.1 ms (picks CSV). Validation, the ordered-key object model and
+the compact JSON baseline cost about ×5 over bare `json_encode`.
+
 ## Security
 
 - Encoders only serialize; they never evaluate or fetch anything.
@@ -176,6 +202,7 @@ documented public API.
 | Script | Shows | Needs server? |
 |---|---|---|
 | `encode.php` | TOON, compact JSON and CSV of one table, `AutoEncoder`'s choice, a prompt from `formatHint` + `text`, refused CSV cell | no |
+| `prompt.php` | a complete prompt template fed by `AutoEncoder` | no |
 
 ## Development
 
@@ -189,6 +216,9 @@ docker run --rm -v "$PWD":/app -w /app composer:2 composer test
 docker run --rm -v "$PWD":/app -w /app composer:2 composer bench
 docker run --rm -v "$PWD":/app -w /app composer:2 composer release-check
 ```
+
+`make token-table` regenerates `tools/token-table/RESULTS.md` (needs network for
+pip and tiktoken's encodings).
 
 Or with Make:
 

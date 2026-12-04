@@ -1,0 +1,322 @@
+{
+ "home": "Home FC",
+ "away": "Away United",
+ "score": "2:1",
+ "attendance": 18342,
+ "events": [
+  {
+   "minute": 2,
+   "team": "away",
+   "type": "goal",
+   "player": 32
+  },
+  {
+   "minute": 6,
+   "team": "away",
+   "type": "goal",
+   "player": 38
+  },
+  {
+   "minute": 9,
+   "team": "home",
+   "type": "goal",
+   "player": 13
+  },
+  {
+   "minute": 13,
+   "team": "away",
+   "type": "yellow",
+   "player": 36
+  },
+  {
+   "minute": 20,
+   "team": "home",
+   "type": "goal",
+   "player": 14
+  },
+  {
+   "minute": 26,
+   "team": "away",
+   "type": "sub",
+   "player": 25
+  },
+  {
+   "minute": 31,
+   "team": "home",
+   "type": "shot",
+   "player": 35
+  },
+  {
+   "minute": 32,
+   "team": "away",
+   "type": "goal",
+   "player": 37
+  },
+  {
+   "minute": 33,
+   "team": "away",
+   "type": "shot",
+   "player": 47
+  },
+  {
+   "minute": 35,
+   "team": "home",
+   "type": "yellow",
+   "player": 24
+  },
+  {
+   "minute": 41,
+   "team": "away",
+   "type": "shot",
+   "player": 44
+  },
+  {
+   "minute": 42,
+   "team": "home",
+   "type": "yellow",
+   "player": 4
+  },
+  {
+   "minute": 43,
+   "team": "away",
+   "type": "yellow",
+   "player": 46
+  },
+  {
+   "minute": 44,
+   "team": "away",
+   "type": "yellow",
+   "player": 12
+  },
+  {
+   "minute": 48,
+   "team": "away",
+   "type": "goal",
+   "player": 39
+  },
+  {
+   "minute": 54,
+   "team": "away",
+   "type": "shot",
+   "player": 27
+  },
+  {
+   "minute": 57,
+   "team": "away",
+   "type": "shot",
+   "player": 21
+  },
+  {
+   "minute": 59,
+   "team": "away",
+   "type": "yellow",
+   "player": 46
+  },
+  {
+   "minute": 64,
+   "team": "away",
+   "type": "goal",
+   "player": 21
+  },
+  {
+   "minute": 66,
+   "team": "away",
+   "type": "sub",
+   "player": 35
+  },
+  {
+   "minute": 67,
+   "team": "home",
+   "type": "yellow",
+   "player": 22
+  },
+  {
+   "minute": 68,
+   "team": "home",
+   "type": "sub",
+   "player": 27
+  },
+  {
+   "minute": 72,
+   "team": "away",
+   "type": "sub",
+   "player": 18
+  },
+  {
+   "minute": 73,
+   "team": "home",
+   "type": "goal",
+   "player": 37
+  },
+  {
+   "minute": 77,
+   "team": "home",
+   "type": "yellow",
+   "player": 14
+  },
+  {
+   "minute": 81,
+   "team": "home",
+   "type": "yellow",
+   "player": 4
+  },
+  {
+   "minute": 88,
+   "team": "home",
+   "type": "yellow",
+   "player": 21
+  },
+  {
+   "minute": 89,
+   "team": "home",
+   "type": "goal",
+   "player": 16
+  },
+  {
+   "minute": 92,
+   "team": "home",
+   "type": "goal",
+   "player": 6
+  },
+  {
+   "minute": 93,
+   "team": "away",
+   "type": "sub",
+   "player": 36
+  }
+ ],
+ "lineups": [
+  {
+   "team": "home",
+   "number": 41,
+   "position": "GK",
+   "minutes": 90
+  },
+  {
+   "team": "home",
+   "number": 29,
+   "position": "FW",
+   "minutes": 90
+  },
+  {
+   "team": "home",
+   "number": 12,
+   "position": "MF",
+   "minutes": 27
+  },
+  {
+   "team": "home",
+   "number": 47,
+   "position": "FW",
+   "minutes": 90
+  },
+  {
+   "team": "home",
+   "number": 25,
+   "position": "DF",
+   "minutes": 63
+  },
+  {
+   "team": "home",
+   "number": 19,
+   "position": "FW",
+   "minutes": 90
+  },
+  {
+   "team": "home",
+   "number": 36,
+   "position": "MF",
+   "minutes": 90
+  },
+  {
+   "team": "home",
+   "number": 27,
+   "position": "GK",
+   "minutes": 90
+  },
+  {
+   "team": "home",
+   "number": 13,
+   "position": "GK",
+   "minutes": 90
+  },
+  {
+   "team": "home",
+   "number": 14,
+   "position": "MF",
+   "minutes": 63
+  },
+  {
+   "team": "home",
+   "number": 1,
+   "position": "DF",
+   "minutes": 27
+  },
+  {
+   "team": "away",
+   "number": 42,
+   "position": "DF",
+   "minutes": 27
+  },
+  {
+   "team": "away",
+   "number": 1,
+   "position": "MF",
+   "minutes": 90
+  },
+  {
+   "team": "away",
+   "number": 45,
+   "position": "FW",
+   "minutes": 27
+  },
+  {
+   "team": "away",
+   "number": 41,
+   "position": "MF",
+   "minutes": 27
+  },
+  {
+   "team": "away",
+   "number": 15,
+   "position": "GK",
+   "minutes": 63
+  },
+  {
+   "team": "away",
+   "number": 27,
+   "position": "MF",
+   "minutes": 63
+  },
+  {
+   "team": "away",
+   "number": 31,
+   "position": "MF",
+   "minutes": 90
+  },
+  {
+   "team": "away",
+   "number": 17,
+   "position": "FW",
+   "minutes": 90
+  },
+  {
+   "team": "away",
+   "number": 24,
+   "position": "DF",
+   "minutes": 90
+  },
+  {
+   "team": "away",
+   "number": 33,
+   "position": "FW",
+   "minutes": 63
+  },
+  {
+   "team": "away",
+   "number": 32,
+   "position": "FW",
+   "minutes": 90
+  }
+ ]
+}

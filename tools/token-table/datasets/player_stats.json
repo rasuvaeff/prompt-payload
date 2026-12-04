@@ -1,0 +1,434 @@
+[
+ {
+  "number": 1,
+  "games": 30,
+  "minutes": 1241,
+  "goals": 5,
+  "assists": 8,
+  "yellow": 6,
+  "rating": 8.0
+ },
+ {
+  "number": 2,
+  "games": 8,
+  "minutes": 1044,
+  "goals": 1,
+  "assists": 7,
+  "yellow": 8,
+  "rating": 7.27
+ },
+ {
+  "number": 3,
+  "games": 23,
+  "minutes": 1163,
+  "goals": 11,
+  "assists": 7,
+  "yellow": 7,
+  "rating": 6.27
+ },
+ {
+  "number": 4,
+  "games": 26,
+  "minutes": 670,
+  "goals": 4,
+  "assists": 9,
+  "yellow": 7,
+  "rating": 5.86
+ },
+ {
+  "number": 5,
+  "games": 8,
+  "minutes": 1778,
+  "goals": 6,
+  "assists": 7,
+  "yellow": 7,
+  "rating": 7.19
+ },
+ {
+  "number": 6,
+  "games": 26,
+  "minutes": 1578,
+  "goals": 3,
+  "assists": 1,
+  "yellow": 6,
+  "rating": 6.75
+ },
+ {
+  "number": 7,
+  "games": 7,
+  "minutes": 2440,
+  "goals": 13,
+  "assists": 8,
+  "yellow": 0,
+  "rating": 6.07
+ },
+ {
+  "number": 8,
+  "games": 20,
+  "minutes": 1259,
+  "goals": 2,
+  "assists": 7,
+  "yellow": 8,
+  "rating": 6.65
+ },
+ {
+  "number": 9,
+  "games": 21,
+  "minutes": 1891,
+  "goals": 9,
+  "assists": 0,
+  "yellow": 1,
+  "rating": 6.09
+ },
+ {
+  "number": 10,
+  "games": 5,
+  "minutes": 971,
+  "goals": 0,
+  "assists": 10,
+  "yellow": 2,
+  "rating": 8.21
+ },
+ {
+  "number": 11,
+  "games": 0,
+  "minutes": 1973,
+  "goals": 10,
+  "assists": 3,
+  "yellow": 8,
+  "rating": 7.89
+ },
+ {
+  "number": 12,
+  "games": 18,
+  "minutes": 1859,
+  "goals": 11,
+  "assists": 2,
+  "yellow": 0,
+  "rating": 7.5
+ },
+ {
+  "number": 13,
+  "games": 14,
+  "minutes": 1806,
+  "goals": 5,
+  "assists": 2,
+  "yellow": 8,
+  "rating": 6.63
+ },
+ {
+  "number": 14,
+  "games": 25,
+  "minutes": 175,
+  "goals": 11,
+  "assists": 10,
+  "yellow": 7,
+  "rating": 6.44
+ },
+ {
+  "number": 15,
+  "games": 2,
+  "minutes": 2493,
+  "goals": 1,
+  "assists": 4,
+  "yellow": 3,
+  "rating": 8.0
+ },
+ {
+  "number": 16,
+  "games": 28,
+  "minutes": 1397,
+  "goals": 14,
+  "assists": 0,
+  "yellow": 1,
+  "rating": 8.45
+ },
+ {
+  "number": 17,
+  "games": 18,
+  "minutes": 2573,
+  "goals": 1,
+  "assists": 10,
+  "yellow": 1,
+  "rating": 5.86
+ },
+ {
+  "number": 18,
+  "games": 19,
+  "minutes": 1266,
+  "goals": 13,
+  "assists": 9,
+  "yellow": 3,
+  "rating": 6.56
+ },
+ {
+  "number": 19,
+  "games": 21,
+  "minutes": 2449,
+  "goals": 11,
+  "assists": 9,
+  "yellow": 8,
+  "rating": 6.72
+ },
+ {
+  "number": 20,
+  "games": 6,
+  "minutes": 1748,
+  "goals": 15,
+  "assists": 0,
+  "yellow": 5,
+  "rating": 7.94
+ },
+ {
+  "number": 21,
+  "games": 26,
+  "minutes": 1807,
+  "goals": 9,
+  "assists": 8,
+  "yellow": 2,
+  "rating": 6.41
+ },
+ {
+  "number": 22,
+  "games": 4,
+  "minutes": 1903,
+  "goals": 12,
+  "assists": 10,
+  "yellow": 1,
+  "rating": 6.89
+ },
+ {
+  "number": 23,
+  "games": 12,
+  "minutes": 2636,
+  "goals": 7,
+  "assists": 2,
+  "yellow": 3,
+  "rating": 7.23
+ },
+ {
+  "number": 24,
+  "games": 1,
+  "minutes": 2123,
+  "goals": 4,
+  "assists": 9,
+  "yellow": 1,
+  "rating": 6.48
+ },
+ {
+  "number": 25,
+  "games": 15,
+  "minutes": 2369,
+  "goals": 15,
+  "assists": 3,
+  "yellow": 4,
+  "rating": 7.98
+ },
+ {
+  "number": 26,
+  "games": 12,
+  "minutes": 139,
+  "goals": 9,
+  "assists": 3,
+  "yellow": 1,
+  "rating": 6.65
+ },
+ {
+  "number": 27,
+  "games": 9,
+  "minutes": 1889,
+  "goals": 0,
+  "assists": 1,
+  "yellow": 6,
+  "rating": 8.08
+ },
+ {
+  "number": 28,
+  "games": 6,
+  "minutes": 2265,
+  "goals": 15,
+  "assists": 3,
+  "yellow": 6,
+  "rating": 5.66
+ },
+ {
+  "number": 29,
+  "games": 1,
+  "minutes": 1445,
+  "goals": 11,
+  "assists": 0,
+  "yellow": 6,
+  "rating": 6.4
+ },
+ {
+  "number": 30,
+  "games": 20,
+  "minutes": 1658,
+  "goals": 7,
+  "assists": 6,
+  "yellow": 2,
+  "rating": 7.87
+ },
+ {
+  "number": 31,
+  "games": 4,
+  "minutes": 661,
+  "goals": 10,
+  "assists": 7,
+  "yellow": 1,
+  "rating": 6.43
+ },
+ {
+  "number": 32,
+  "games": 11,
+  "minutes": 2139,
+  "goals": 8,
+  "assists": 0,
+  "yellow": 3,
+  "rating": 7.21
+ },
+ {
+  "number": 33,
+  "games": 9,
+  "minutes": 848,
+  "goals": 0,
+  "assists": 8,
+  "yellow": 3,
+  "rating": 5.52
+ },
+ {
+  "number": 34,
+  "games": 28,
+  "minutes": 2637,
+  "goals": 2,
+  "assists": 3,
+  "yellow": 7,
+  "rating": 5.69
+ },
+ {
+  "number": 35,
+  "games": 19,
+  "minutes": 66,
+  "goals": 6,
+  "assists": 2,
+  "yellow": 2,
+  "rating": 8.3
+ },
+ {
+  "number": 36,
+  "games": 7,
+  "minutes": 2308,
+  "goals": 14,
+  "assists": 3,
+  "yellow": 7,
+  "rating": 7.23
+ },
+ {
+  "number": 37,
+  "games": 19,
+  "minutes": 2176,
+  "goals": 2,
+  "assists": 8,
+  "yellow": 8,
+  "rating": 6.91
+ },
+ {
+  "number": 38,
+  "games": 27,
+  "minutes": 2249,
+  "goals": 6,
+  "assists": 2,
+  "yellow": 6,
+  "rating": 8.2
+ },
+ {
+  "number": 39,
+  "games": 15,
+  "minutes": 1819,
+  "goals": 3,
+  "assists": 9,
+  "yellow": 7,
+  "rating": 6.28
+ },
+ {
+  "number": 40,
+  "games": 1,
+  "minutes": 674,
+  "goals": 15,
+  "assists": 6,
+  "yellow": 6,
+  "rating": 6.28
+ },
+ {
+  "number": 41,
+  "games": 24,
+  "minutes": 2199,
+  "goals": 13,
+  "assists": 2,
+  "yellow": 4,
+  "rating": 6.56
+ },
+ {
+  "number": 42,
+  "games": 24,
+  "minutes": 2326,
+  "goals": 10,
+  "assists": 3,
+  "yellow": 3,
+  "rating": 7.85
+ },
+ {
+  "number": 43,
+  "games": 18,
+  "minutes": 2656,
+  "goals": 3,
+  "assists": 9,
+  "yellow": 8,
+  "rating": 5.89
+ },
+ {
+  "number": 44,
+  "games": 20,
+  "minutes": 449,
+  "goals": 15,
+  "assists": 7,
+  "yellow": 5,
+  "rating": 6.36
+ },
+ {
+  "number": 45,
+  "games": 27,
+  "minutes": 2019,
+  "goals": 0,
+  "assists": 1,
+  "yellow": 2,
+  "rating": 5.7
+ },
+ {
+  "number": 46,
+  "games": 19,
+  "minutes": 1359,
+  "goals": 4,
+  "assists": 3,
+  "yellow": 6,
+  "rating": 6.06
+ },
+ {
+  "number": 47,
+  "games": 25,
+  "minutes": 26,
+  "goals": 11,
+  "assists": 0,
+  "yellow": 6,
+  "rating": 8.28
+ },
+ {
+  "number": 48,
+  "games": 9,
+  "minutes": 2251,
+  "goals": 4,
+  "assists": 7,
+  "yellow": 8,
+  "rating": 6.83
+ }
+]
