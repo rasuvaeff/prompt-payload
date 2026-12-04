@@ -13,7 +13,7 @@ namespace Rasuvaeff\PromptPayload;
 final class InvalidToon extends \InvalidArgumentException
 {
     /**
-     * @param int<0, max> $toonLine 1-based line of the document, 0 when the error is not tied to one line
+     * @param int $toonLine 1-based line of the document, 0 when the error is not tied to one line
      */
     public function __construct(
         public readonly int $toonLine,

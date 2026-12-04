@@ -15,7 +15,7 @@ use Rasuvaeff\PromptPayload\JsonObject;
  */
 final class Pairs
 {
-    /** @var array<int, array{string, mixed}> */
+    /** @var list<array{string, mixed}> */
     private array $pairs = [];
 
     /** @var array<string, int> */
@@ -37,14 +37,14 @@ final class Pairs
         }
 
         if ($this->strict) {
-            throw new InvalidToon(Text::lineOf($line), \sprintf('duplicate key "%s"', $key));
+            throw new InvalidToon($line, \sprintf('duplicate key "%s"', $key));
         }
 
-        $this->pairs[$at] = [$key, $value];
+        array_splice($this->pairs, $at, 1, [[$key, $value]]);
     }
 
     public function toObject(): JsonObject
     {
-        return JsonObject::fromPairs(array_values($this->pairs));
+        return JsonObject::fromPairs($this->pairs);
     }
 }

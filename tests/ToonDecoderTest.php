@@ -147,6 +147,53 @@ final class ToonDecoderTest
         yield 'short unicode escape' => ['a: "\u12"', 1, '\u needs four hex digits'];
         yield 'surrogate escape' => ['a: "\uD83D"', 1, 'surrogate escapes are not allowed'];
         yield 'ill-formed UTF-8' => ["a: 1\nb: \xC3", 2, 'ill-formed UTF-8'];
+        yield 'blank line after a nested list, inside the outer one' => ["a[2]:\n  - [1]:\n    - x\n\n  - [1]:\n    - y", 4, 'blank line inside an array or table'];
+        yield 'over-indented line after a list item' => ["a[2]:\n  - x\n    - y", 3, 'line is indented deeper than its scope'];
+        yield 'over-indented row' => ["t[2]{a}:\n  1\n    2", 3, 'line is indented deeper than its scope'];
+        yield 'over-indented entry row' => ["m[2:]{a}:\n  k: 1\n    j: 2", 3, 'line is indented deeper than its scope'];
+        yield 'trailing content after a root []' => ["[]\na: 1", 2, 'unexpected content after the document\'s root value'];
+        yield 'surrogate escape at the top of the range' => ['a: "\uDFFF"', 1, 'surrogate escapes are not allowed'];
+    }
+
+    public function scopesEndWhereTheyShould(): void
+    {
+        $toon = "a[2]:\n  - [1]:\n    - x\n  - t[1]{p,q}:\n      1,2\n    r: 3\nm[2:]{v}:\n  k :1\n  \"j\":2\n\"[]\": x";
+
+        Assert::same(JsonModel::of((new ToonDecoder())->decode($toon)), ['object' => [
+            ['a', ['array' => [
+                ['array' => ['x']],
+                ['object' => [['t', ['array' => [['object' => [['p', 1], ['q', 2]]]]]], ['r', 3]]],
+            ]]],
+            ['m', ['object' => [['k', ['object' => [['v', 1]]]], ['j', ['object' => [['v', 2]]]]]]],
+            ['[]', 'x'],
+        ]]);
+    }
+
+    public function rowsEndAtAShallowerItem(): void
+    {
+        $toon = "a[2]:\n  - t[1]{p}:\n      1\n  - z";
+
+        Assert::same(JsonModel::of((new ToonDecoder())->decode($toon)), ['object' => [
+            ['a', ['array' => [['object' => [['t', ['array' => [['object' => [['p', 1]]]]]]]], 'z']]],
+        ]]);
+    }
+
+    public function rootFormsAreRecognized(): void
+    {
+        $decoder = new ToonDecoder();
+
+        Assert::same(JsonModel::of($decoder->decode("[]\n")), ['array' => []]);
+        Assert::same(JsonModel::of($decoder->decode('[2]: a, b')), ['array' => ['a', 'b']]);
+        Assert::same(JsonModel::of($decoder->decode('items[2]')), 'items[2]');
+        Assert::same(JsonModel::of($decoder->decode('a:b[2]: x')), ['object' => [['a', 'b[2]: x']]]);
+        Assert::same(JsonModel::of($decoder->decode("\u{FEFF}x")), 'x');
+    }
+
+    public function nonStrictModeKeepsTheFirstPositionOfARepeatedKey(): void
+    {
+        $decoded = (new ToonDecoder(strict: false))->decode("a: 1\nb: 2\na: 3\nt[1]{x,x}:\n  4,5");
+
+        Assert::same(JsonModel::of($decoded), ['object' => [['a', 3], ['b', 2], ['t', ['array' => [['object' => [['x', 5]]]]]]]]);
     }
 
     public function anErrorWithoutALineSaysSo(): void
@@ -164,7 +211,8 @@ final class ToonDecoderTest
     {
         yield 'simple escapes' => ['"\\\\\"\n\r\t"', "\\\"\n\r\t"];
         yield 'one byte' => ['"\u0041"', 'A'];
-        yield 'two bytes' => ['"\u00e9"', 'é'];
+        yield 'two bytes' => ['"\u00e0"', 'à'];
+        yield 'first two-byte' => ['"\u0080"', "\u{0080}"];
         yield 'three bytes' => ['"\u20AC"', '€'];
         yield 'last before surrogates' => ['"\uD7FF"', "\u{D7FF}"];
         yield 'first after surrogates' => ['"\uE000"', "\u{E000}"];

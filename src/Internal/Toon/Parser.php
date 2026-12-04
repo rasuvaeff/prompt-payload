@@ -17,15 +17,15 @@ use Rasuvaeff\PromptPayload\JsonObject;
  */
 final class Parser
 {
-    private const string DELIMITERS = ",\t|";
+    private const string FIELD_STOPS = ",\t|{}";
 
     /** @var list<Line> */
     private array $lines = [];
 
     private int $position = 0;
 
-    /** Header spans that have consumed their first line and are still open. */
-    private int $openSpans = 0;
+    /** Whether the line being consumed lies inside a header span (§12). */
+    private bool $inSpan = false;
 
     public function __construct(
         private readonly bool $strict,
@@ -39,7 +39,7 @@ final class Parser
     {
         $this->lines = Lines::prepare($document, $this->indent, $this->strict);
         $this->position = 0;
-        $this->openSpans = 0;
+        $this->inSpan = false;
 
         $first = $this->peek();
 
@@ -68,15 +68,12 @@ final class Parser
             return [];
         }
 
-        if ($header === null && Text::find($first->content, ':') === null && $this->nonBlankCount() === 1) {
-            $this->take();
-
+        if ($header === null && Text::find($first->content, ':', 0) === null && $this->nonBlankCount() === 1) {
             return Text::value($first->content, $first->number);
         }
 
         $pairs = new Pairs($this->strict);
         $this->objectBody(0, $pairs);
-        $this->expectEnd();
 
         return $pairs->toObject();
     }
@@ -105,16 +102,16 @@ final class Parser
 
         if ($header !== null) {
             if ($header->key === null) {
-                throw new InvalidToon(Text::lineOf($number), 'a keyless header is only valid at the root or as a list item');
+                throw new InvalidToon($number, 'a keyless header is only valid at the root or as a list item');
             }
 
             return [$header->key, $this->headerValue($header, $number, $content)];
         }
 
-        $colon = Text::find($text, ':');
+        $colon = Text::find($text, ':', 0);
 
         if ($colon === null) {
-            throw new InvalidToon(Text::lineOf($number), 'expected "key: value"');
+            throw new InvalidToon($number, 'expected "key: value"');
         }
 
         $key = Text::key(trim(substr($text, 0, $colon), ' '), $number);
@@ -163,15 +160,11 @@ final class Parser
      */
     private function headerValue(Header $header, int $number, int $content): JsonObject|array
     {
-        if ($header->keyed) {
-            return $this->entries($header, $number, $content);
-        }
-
         if ($header->fields !== null) {
-            return $this->rows($header, $number, $content);
+            return $header->keyed ? $this->entries($header, $header->fields, $number, $content) : $this->rows($header, $header->fields, $number, $content);
         }
 
-        if ($header->rest !== '') {
+        if (trim($header->rest, ' ') !== '') {
             $values = array_map(static fn(string $token): mixed => Text::value($token, $number), Text::split($header->rest, $header->delimiter));
             $this->checkCount($header, \count($values), $number);
 
@@ -190,7 +183,7 @@ final class Parser
         $depth = $this->openScope($content);
 
         if ($depth !== null) {
-            $spanned = false;
+            $outer = $this->inSpan;
 
             while (($line = $this->peek()) !== null && $line->depth >= $depth) {
                 if ($line->depth > $depth) {
@@ -202,12 +195,11 @@ final class Parser
                 }
 
                 $this->take();
-                $this->openSpans += $spanned ? 0 : 1;
-                $spanned = true;
+                $this->inSpan = true;
                 $items[] = $this->item($line, $depth);
             }
 
-            $this->openSpans -= $spanned ? 1 : 0;
+            $this->inSpan = $outer;
         }
 
         $this->checkCount($header, \count($items), $number);
@@ -240,7 +232,7 @@ final class Parser
             return $this->headerValue($header, $line->number, $depth + 1);
         }
 
-        if ($header === null && Text::find($rest, ':') === null) {
+        if ($header === null && Text::find($rest, ':', 0) === null) {
             return Text::value($rest, $line->number);
         }
 
@@ -253,39 +245,35 @@ final class Parser
     }
 
     /**
+     * @param list<Field> $fields
+     *
      * @return list<JsonObject>
      */
-    private function rows(Header $header, int $number, int $content): array
+    private function rows(Header $header, array $fields, int $number, int $content): array
     {
-        \assert($header->fields !== null);
         $rows = [];
         $depth = $this->openScope($content);
 
         if ($depth !== null) {
-            $spanned = false;
+            $outer = $this->inSpan;
 
             while (($line = $this->peek()) !== null && $line->depth >= $depth) {
                 if ($line->depth > $depth) {
                     throw new InvalidToon($line->number, 'line is indented deeper than its scope');
                 }
 
-                $colon = Text::find($line->content, ':');
+                $first = Text::find($line->content, ':' . $header->delimiter, 0);
 
-                if ($colon !== null) {
-                    $delimiter = Text::find($line->content, $header->delimiter);
-
-                    if ($delimiter === null || $delimiter > $colon) {
-                        break;
-                    }
+                if ($first !== null && $line->content[$first] === ':') {
+                    break;
                 }
 
                 $this->take();
-                $this->openSpans += $spanned ? 0 : 1;
-                $spanned = true;
-                $rows[] = $this->row($header->fields, Text::split($line->content, $header->delimiter), $line->number);
+                $this->inSpan = true;
+                $rows[] = $this->row($fields, Text::split($line->content, $header->delimiter), $line->number);
             }
 
-            $this->openSpans -= $spanned ? 1 : 0;
+            $this->inSpan = $outer;
         }
 
         $this->checkCount($header, \count($rows), $number);
@@ -293,37 +281,38 @@ final class Parser
         return $rows;
     }
 
-    private function entries(Header $header, int $number, int $content): JsonObject
+    /**
+     * @param list<Field> $fields
+     */
+    private function entries(Header $header, array $fields, int $number, int $content): JsonObject
     {
-        \assert($header->fields !== null);
         $pairs = new Pairs($this->strict);
         $count = 0;
         $depth = $this->openScope($content);
 
         if ($depth !== null) {
-            $spanned = false;
+            $outer = $this->inSpan;
 
             while (($line = $this->peek()) !== null && $line->depth >= $depth) {
                 if ($line->depth > $depth) {
                     throw new InvalidToon($line->number, 'line is indented deeper than its scope');
                 }
 
-                $colon = Text::find($line->content, ':');
+                $colon = Text::find($line->content, ':', 0);
 
                 if ($colon === null) {
                     throw new InvalidToon($line->number, 'an entry row needs "key: cells"');
                 }
 
                 $this->take();
-                $this->openSpans += $spanned ? 0 : 1;
-                $spanned = true;
-                $rest = trim(substr($line->content, $colon + 1), ' ');
+                $this->inSpan = true;
+                $rest = substr($line->content, $colon + 1);
                 $cells = $rest === '' ? [] : Text::split($rest, $header->delimiter);
-                $pairs->add(Text::key(trim(substr($line->content, 0, $colon), ' '), $line->number), $this->row($header->fields, $cells, $line->number), $line->number);
+                $pairs->add(Text::key(trim(substr($line->content, 0, $colon), ' '), $line->number), $this->row($fields, $cells, $line->number), $line->number);
                 ++$count;
             }
 
-            $this->openSpans -= $spanned ? 1 : 0;
+            $this->inSpan = $outer;
         }
 
         $this->checkCount($header, $count, $number);
@@ -338,7 +327,7 @@ final class Parser
     private function row(array $fields, array $cells, int $number): JsonObject
     {
         if (\count($cells) !== Field::leafCount($fields)) {
-            throw new InvalidToon(Text::lineOf($number), \sprintf('row has %d cells, the header declares %d', \count($cells), Field::leafCount($fields)));
+            throw new InvalidToon($number, \sprintf('row has %d cells, the header declares %d', \count($cells), Field::leafCount($fields)));
         }
 
         $values = array_map(static fn(string $cell): mixed => Text::value($cell, $number), $cells);
@@ -364,7 +353,7 @@ final class Parser
     private function checkCount(Header $header, int $count, int $number): void
     {
         if ($this->strict && !$header->matches($count)) {
-            throw new InvalidToon(Text::lineOf($number), \sprintf('header declares %s, found %d', $header->length, $count));
+            throw new InvalidToon($number, \sprintf('header declares %s, found %d', $header->length, $count));
         }
     }
 
@@ -373,14 +362,13 @@ final class Parser
      */
     private function header(string $text, int $number): ?Header
     {
-        $colon = Text::find($text, ':');
-        $bracket = Text::find($text, '[');
+        $bracket = Text::find($text, ':[', 0);
 
-        if ($colon === null || $bracket === null || $bracket > $colon) {
+        if ($bracket === null || $text[$bracket] !== '[' || Text::find($text, ':', $bracket) === null) {
             return null;
         }
 
-        $line = Text::lineOf($number);
+        $line = $number;
         $keyToken = substr($text, 0, $bracket);
 
         if ($keyToken !== '' && \in_array(substr($keyToken, -1), [' ', "\t"], true)) {
@@ -410,9 +398,9 @@ final class Parser
             throw new InvalidToon($line, 'a keyed header needs a field list');
         }
 
-        $rest = trim(substr($text, $at + 1), ' ');
+        $rest = substr($text, $at + 1);
 
-        if ($fields !== null && $rest !== '') {
+        if ($fields !== null && trim($rest, ' ') !== '') {
             throw new InvalidToon($line, 'a header with fields carries no inline values');
         }
 
@@ -430,18 +418,17 @@ final class Parser
      * A field list starting at the `{` at $at; leaves $at after its `}`.
      *
      * @param int<0, max> $at
-     * @param int<0, max> $line
      *
      * @return list<Field>
      */
     private function fields(string $text, int &$at, string $delimiter, int $line): array
     {
         $fields = [];
-        $seen = [];
+        $names = [];
         ++$at;
 
         while (true) {
-            $stop = Text::find($text, self::DELIMITERS . '{}', $at);
+            $stop = Text::find($text, self::FIELD_STOPS, $at);
 
             if ($stop === null) {
                 throw new InvalidToon($line, 'unmatched "{" in a field list');
@@ -469,7 +456,7 @@ final class Parser
                 }
 
                 $children = $this->fields($text, $at, $delimiter, $line);
-                $tail = Text::find($text, self::DELIMITERS . '{}', $at) ?? \strlen($text);
+                $tail = Text::find($text, self::FIELD_STOPS, $at) ?? \strlen($text);
 
                 if (trim(substr($text, $at, $tail - $at), ' ') !== '' || !\in_array($text[$tail] ?? '', ['}', $delimiter], true)) {
                     throw new InvalidToon($line, 'malformed field list');
@@ -481,11 +468,11 @@ final class Parser
 
             $decoded = Text::key($name, $line);
 
-            if (isset($seen[$decoded]) && $this->strict) {
+            if ($this->strict && \in_array($decoded, $names, true)) {
                 throw new InvalidToon($line, \sprintf('duplicate field "%s"', $decoded));
             }
 
-            $seen[$decoded] = true;
+            $names[] = $decoded;
             $fields[] = new Field($decoded, $children);
             ++$at;
 
@@ -497,7 +484,7 @@ final class Parser
 
     private function peek(): ?Line
     {
-        for ($i = $this->position, $count = \count($this->lines); $i < $count; ++$i) {
+        for ($i = $this->position; isset($this->lines[$i]); ++$i) {
             if (!$this->lines[$i]->blank) {
                 return $this->lines[$i];
             }
@@ -509,7 +496,7 @@ final class Parser
     private function take(): void
     {
         while ($this->lines[$this->position]->blank) {
-            if ($this->openSpans > 0 && $this->strict) {
+            if ($this->inSpan && $this->strict) {
                 throw new InvalidToon($this->lines[$this->position]->number, 'blank line inside an array or table');
             }
 

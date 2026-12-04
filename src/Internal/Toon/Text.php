@@ -24,7 +24,7 @@ final readonly class Text
      *
      * @return int<0, max>|null
      */
-    public static function find(string $text, string $chars, int $from = 0): ?int
+    public static function find(string $text, string $chars, int $from): ?int
     {
         $length = \strlen($text);
         $quoted = false;
@@ -105,12 +105,12 @@ final readonly class Text
         $length = \strlen($token);
         $out = '';
 
-        for ($i = 1; $i < $length; ++$i) {
+        for ($i = 1; isset($token[$i]); ++$i) {
             $char = $token[$i];
 
             if ($char === '"') {
                 if ($i !== $length - 1) {
-                    throw new InvalidToon(self::lineOf($line), 'characters after a closing quote');
+                    throw new InvalidToon($line, 'characters after a closing quote');
                 }
 
                 return $out;
@@ -130,7 +130,7 @@ final readonly class Text
                 'r' => "\r",
                 't' => "\t",
                 'u' => self::unicode(substr($token, $i + 1, 4), $line),
-                default => throw new InvalidToon(self::lineOf($line), \sprintf('invalid escape "\\%s"', $escape)),
+                default => throw new InvalidToon($line, \sprintf('invalid escape "\\%s"', $escape)),
             };
 
             if ($escape === 'u') {
@@ -138,27 +138,19 @@ final readonly class Text
             }
         }
 
-        throw new InvalidToon(self::lineOf($line), 'unterminated string');
-    }
-
-    /**
-     * @return int<0, max>
-     */
-    public static function lineOf(int $line): int
-    {
-        return max(0, $line);
+        throw new InvalidToon($line, 'unterminated string');
     }
 
     private static function unicode(string $hex, int $line): string
     {
         if (preg_match('/\A[0-9A-Fa-f]{4}\z/', $hex) !== 1) {
-            throw new InvalidToon(self::lineOf($line), '\u needs four hex digits');
+            throw new InvalidToon($line, '\u needs four hex digits');
         }
 
-        $code = (int) hexdec($hex);
+        $code = intval($hex, 16);
 
         if ($code >= 0xD800 && $code <= 0xDFFF) {
-            throw new InvalidToon(self::lineOf($line), 'surrogate escapes are not allowed');
+            throw new InvalidToon($line, 'surrogate escapes are not allowed');
         }
 
         if ($code < 0x80) {

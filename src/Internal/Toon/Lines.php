@@ -19,8 +19,6 @@ final readonly class Lines
      */
     public static function prepare(string $document, int $indent, bool $strict): array
     {
-        self::guardUtf8($document);
-
         if (str_starts_with($document, "\u{FEFF}")) {
             $document = substr($document, 3);
         }
@@ -29,6 +27,10 @@ final readonly class Lines
 
         foreach (explode("\n", $document) as $index => $raw) {
             $number = $index + 1;
+
+            if (preg_match('//u', $raw) !== 1) {
+                throw new InvalidToon($number, 'ill-formed UTF-8');
+            }
 
             if (str_ends_with($raw, "\r")) {
                 $raw = substr($raw, 0, -1);
@@ -79,18 +81,5 @@ final readonly class Lines
         }
 
         return intdiv($spaces, $indent);
-    }
-
-    private static function guardUtf8(string $document): void
-    {
-        if (preg_match('//u', $document) === 1) {
-            return;
-        }
-
-        foreach (explode("\n", $document) as $index => $line) {
-            if (preg_match('//u', $line) !== 1) {
-                throw new InvalidToon($index + 1, 'ill-formed UTF-8');
-            }
-        }
     }
 }
