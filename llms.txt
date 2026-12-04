@@ -1,0 +1,63 @@
+# prompt-payload
+
+Token-efficient serialization of structured data for LLM prompts. Pre-release:
+compact JSON and CSV now; TOON and AutoEncoder before 0.1.0.
+
+Install:
+
+```
+composer require rasuvaeff/prompt-payload
+```
+
+## Rules
+
+- PHP 8.3+, namespace `Rasuvaeff\PromptPayload`.
+- Input is a JSON-shaped PHP value: null, bool, int, finite float, UTF-8 string,
+  list arrays (JSON arrays, `[]` included), `JsonObject`/`stdClass`/non-list
+  arrays (JSON objects; integer keys become strings).
+- Use `JsonObject` when keys like "0" or "" must survive, or for an empty object `{}`.
+- Refused input throws `InvalidPayload` (extends `InvalidArgumentException`) with
+  `path` (`$.rows[2].name`) and `reason`. Nesting limit: 512 levels.
+- `CsvEncoder` accepts only a non-empty list of non-empty objects with the same
+  columns in the same order and string values; no control characters but CR/LF.
+- Put `formatHint` before the block in the prompt; it is empty for compact JSON.
+- Sizes are bytes; no tokenizer ships. Implement `SizeMetric` for tokens.
+
+## API
+
+```php
+use Rasuvaeff\PromptPayload\CompactJsonEncoder;
+use Rasuvaeff\PromptPayload\CsvEncoder;
+use Rasuvaeff\PromptPayload\InvalidPayload;
+use Rasuvaeff\PromptPayload\JsonObject;
+use Rasuvaeff\PromptPayload\Notation;
+
+$rows = [
+    ['id' => '1', 'name' => 'Ann'],
+    ['id' => '2', 'name' => 'Bob, Jr.'],
+];
+
+$csv = (new CsvEncoder())->encode($rows);
+$csv->text;                 // "id,name\r\n1,Ann\r\n2,\"Bob, Jr.\""
+$csv->notation;             // Notation::Csv
+$csv->formatHint;           // CsvEncoder::FORMAT_HINT
+$csv->bytes;                // strlen($csv->text)
+$csv->lines;                // 3 (CRLF = one break, a final break adds none)
+$csv->compactJsonBytes;     // bytes of the same rows as compact JSON
+$csv->vsCompactJsonPercent; // 100 * (bytes / compactJsonBytes - 1)
+
+$json = (new CompactJsonEncoder())->encode(['city' => 'Москва/Moscow', 'ratio' => 1.0]);
+$json->text;                // {"city":"Москва/Moscow","ratio":1}  (Unicode and slashes unescaped)
+
+JsonObject::fromPairs([['0', 'a'], ['', 'b']]); // {"0":"a","":"b"}; duplicate keys throw
+JsonObject::fromArray([]);                      // {}
+
+try {
+    (new CsvEncoder())->encode([['goals' => 2]]);
+} catch (InvalidPayload $e) {
+    $e->path;   // '$[0].goals'
+    $e->reason; // 'a CSV cell must be a string, int given'
+}
+```
+
+`SizeMetric::measure(string $text): int`; default `ByteSizeMetric` (strlen).

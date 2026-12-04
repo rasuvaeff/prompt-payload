@@ -1,0 +1,170 @@
+# rasuvaeff/prompt-payload
+
+[![Latest Stable Version](https://poser.pugx.org/rasuvaeff/prompt-payload/v)](https://packagist.org/packages/rasuvaeff/prompt-payload)
+[![Total Downloads](https://poser.pugx.org/rasuvaeff/prompt-payload/downloads)](https://packagist.org/packages/rasuvaeff/prompt-payload)
+[![Build](https://github.com/rasuvaeff/prompt-payload/actions/workflows/build.yml/badge.svg)](https://github.com/rasuvaeff/prompt-payload/actions/workflows/build.yml)
+[![Static analysis](https://github.com/rasuvaeff/prompt-payload/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/rasuvaeff/prompt-payload/actions/workflows/static-analysis.yml)
+[![Psalm level](https://img.shields.io/badge/psalm-level_1-blue.svg)](https://github.com/rasuvaeff/prompt-payload/actions/workflows/static-analysis.yml)
+[![PHP](https://img.shields.io/packagist/dependency-v/rasuvaeff/prompt-payload/php)](https://packagist.org/packages/rasuvaeff/prompt-payload)
+[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE.md)
+
+Компактная сериализация структурированных данных для LLM-промптов: TOON, CSV и compact JSON с автоматическим выбором формата.
+
+[English version](README.md)
+
+> Работаете с AI-ассистентом? В [llms.txt](llms.txt) — компактный справочник по API, его можно передать модели.
+
+## Статус
+
+До релиза. Compact JSON и CSV готовы; TOON-кодер и `AutoEncoder`, который
+выбирает самую короткую нотацию, появятся до 0.1.0.
+
+## Требования
+
+- PHP 8.3+
+- `ext-json`
+
+## Установка
+
+```bash
+composer require rasuvaeff/prompt-payload
+```
+
+## Использование
+
+Каждый кодер принимает PHP-значение в форме JSON и возвращает `EncodedPayload`:
+блок, короткое пояснение формата для промпта и размер рядом с compact JSON того
+же значения.
+
+```php
+use Rasuvaeff\PromptPayload\CsvEncoder;
+
+$payload = (new CsvEncoder())->encode([
+    ['author' => 'anna', 'text' => 'Great match!'],
+    ['author' => 'oleg', 'text' => "Two lines:\nfirst and second"],
+]);
+
+$prompt = $payload->formatHint . "\n```csv\n" . $payload->text . "\n```";
+
+$payload->bytes;                // байты блока, без пояснения
+$payload->compactJsonBytes;     // байты того же значения в compact JSON
+$payload->vsCompactJsonPercent; // отрицательный, если меньше compact JSON
+```
+
+### Модель данных
+
+| PHP-значение | JSON |
+|---|---|
+| `null`, `bool`, `int`, конечный `float`, `string` в UTF-8 | скаляр |
+| массив с `array_is_list()`, включая `[]` | массив |
+| `JsonObject`, `stdClass`, любой другой массив | объект; целочисленные ключи становятся строками |
+
+`JsonObject` хранит строковые ключи в порядке добавления, включая `"0"` и `""`,
+которые PHP-массив превращает в целочисленный ключ или список:
+
+```php
+use Rasuvaeff\PromptPayload\JsonObject;
+
+JsonObject::fromPairs([['0', 'zero'], ['', 'empty']]); // {"0":"zero","":"empty"}
+JsonObject::fromArray([]);                             // {}, а не []
+```
+
+Всё остальное (`NAN`/`INF`, невалидный UTF-8, ресурсы, замыкания, другие
+объекты, циклы, вложенность глубже 512 уровней) бросает `InvalidPayload` —
+`InvalidArgumentException`, у которого `path` указывает на значение, например
+`$.rows[2].name`.
+
+### Нотации
+
+| Кодер | Нотация | Принимает | Пояснение формата |
+|---|---|---|---|
+| `CompactJsonEncoder` | `Notation::CompactJson` | любое поддерживаемое значение | нет |
+| `CsvEncoder` | `Notation::Csv` | непустой список непустых объектов с одинаковыми колонками в одном порядке и только строковыми значениями | `CsvEncoder::FORMAT_HINT` |
+
+Compact JSON не экранирует Unicode и слеши (экранирование `json_encode` по
+умолчанию обходится намного дороже в токенах на нелатинском тексте) и пишет
+float в кратчайшей обратимой форме при любом `serialize_precision`.
+Целочисленные float выходят целыми (`1.0` → `1`, `-0.0` → `-0`).
+
+CSV следует RFC 4180: сначала заголовок, CRLF между записями, удвоенные
+кавычки, пустые поля в кавычках, переводы строк внутри полей в кавычках
+сохраняются. Ячейки — только строки, поэтому каждое значение читается ровно
+так, как записано; числа, `null` и вложенные значения отклоняются, а не
+превращаются в текст. Управляющие символы, кроме CR и LF, тоже отклоняются.
+
+### Размер
+
+`SizeMetric` измеряет текст промпта; `ByteSizeMetric` (`strlen`) — метрика по
+умолчанию для будущего выбора формата. Свой токенизатор подключается
+реализацией `measure(string $text): int`; пакет токенизатор не поставляет.
+
+`EncodedPayload::$lines` считает физические строки: CRLF — один перевод
+строки, завершающий перевод строки не добавляет строку, у пустого блока 0 строк.
+
+### Публичный API
+
+| Тип | Описание |
+|---|---|
+| `PayloadEncoder` | `encode(mixed $payload): EncodedPayload` |
+| `CompactJsonEncoder` | compact JSON, база для всех сравнений |
+| `CsvEncoder` | CSV по RFC 4180 для таблиц строк |
+| `EncodedPayload` | `text`, `notation`, `formatHint`, `bytes`, `lines`, `compactJsonBytes`, `vsCompactJsonPercent` |
+| `Notation` | `Toon`, `Csv`, `CompactJson` |
+| `JsonObject` | упорядоченный объект со строковыми ключами: `fromPairs()`, `fromArray()`, `keys()`, `pairs()`, итерируемый, countable |
+| `SizeMetric` / `ByteSizeMetric` | размер текста промпта |
+| `InvalidPayload` | `path` и `reason` отклонённого значения |
+
+## Безопасность
+
+- Кодеры только сериализуют, ничего не вычисляют и не загружают.
+- Результат идёт в промпт. Текст внутри данных для кодера остаётся данными, но
+  модель может выполнить написанные в нём инструкции: пользовательские значения
+  в промпте недоверенные при любой нотации.
+- CSV рассчитан на модель, а не на табличный редактор: ячейки, начинающиеся с
+  `=`, `+`, `-` или `@`, не обезвреживаются от формульных инъекций.
+
+## Примеры
+
+Исполняемые скрипты — в [examples/](examples/).
+Примеры должны выполняться без фатальных ошибок и соответствовать
+документированному публичному API.
+
+| Скрипт | Что показывает | Нужен сервер? |
+|---|---|---|
+| `encode.php` | compact JSON и CSV одной таблицы, размеры, промпт из `formatHint` + `text`, отклонённая CSV-ячейка | нет |
+
+## Разработка
+
+PHP/Composer на хосте нет — всё через Docker-образ `composer:2`:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app composer:2 composer install
+docker run --rm -v "$PWD":/app -w /app composer:2 composer build
+docker run --rm -v "$PWD":/app -w /app composer:2 composer cs:fix
+docker run --rm -v "$PWD":/app -w /app composer:2 composer test
+docker run --rm -v "$PWD":/app -w /app composer:2 composer bench
+docker run --rm -v "$PWD":/app -w /app composer:2 composer release-check
+```
+
+Или через Make:
+
+```bash
+make install
+make build
+make cs-fix
+make test
+make test-coverage
+make mutation
+make release-check
+```
+
+`make test-coverage` и `make mutation` ставят `pcov` внутри контейнера
+`composer:2`: в базовом образе нет драйвера покрытия.
+
+Корпус conformance-тестов TOON (toon-format/spec v4.4.0, MIT) лежит в
+`tests/ToonConformance/corpus/` вместе с лицензией; `bin/import-toon-fixtures`
+импортирует его заново. `tests/` не входит в дистрибутив пакета.
+
+## Лицензия
+
+[BSD-3-Clause](LICENSE.md)

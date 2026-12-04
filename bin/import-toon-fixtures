@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Imports the TOON conformance corpus pinned below into tests/ToonConformance/corpus/.
+# The corpus is MIT-licensed (toon-format/spec); its LICENSE travels with it, and
+# /tests is export-ignored, so it never ships in the BSD-3-Clause dist archive.
+# CI reads the committed copy and needs no network; rerun this only to move the pin.
+set -euo pipefail
+
+TAG=v4.4.0
+COMMIT=d09c3d33e37389345a74bd96981eb96dd9be6c5e
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+DEST="$ROOT/tests/ToonConformance/corpus"
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$TAG" \
+    https://github.com/toon-format/spec.git "$TMP/spec"
+
+actual=$(git -C "$TMP/spec" rev-parse HEAD)
+if [ "$actual" != "$COMMIT" ]; then
+    echo "Tag $TAG points to $actual, expected $COMMIT: the upstream tag moved" >&2
+    exit 1
+fi
+
+rm -rf "$DEST"
+mkdir -p "$DEST"
+cp -r "$TMP/spec/tests/fixtures" "$DEST/fixtures"
+cp "$TMP/spec/tests/fixtures.schema.json" "$DEST/fixtures.schema.json"
+cp "$TMP/spec/LICENSE" "$DEST/LICENSE"
+printf 'toon-format/spec %s (%s), tests/fixtures\n' "$TAG" "$COMMIT" > "$DEST/SOURCE"
+
+echo "Imported $(find "$DEST/fixtures" -name '*.json' | wc -l) fixture files from $TAG"
