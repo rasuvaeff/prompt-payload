@@ -97,6 +97,16 @@ final class CompactJsonEncoderTest
         Assert::same(Canonical::of(json_decode($text, associative: false, depth: 512, flags: JSON_THROW_ON_ERROR)), Canonical::of($value));
     }
 
+    public static function roundTripsThroughJsonDecodeExamples(): iterable
+    {
+        yield 'empty object' => [JsonObject::fromPairs([])];
+        yield 'empty list' => [[]];
+        yield 'integral floats' => [[1.0, -0.0]];
+        yield 'keys "0" and ""' => [JsonObject::fromPairs([['0', 'a'], ['', 'b']])];
+        yield 'float bounds' => [[1.0E100, 5.0E-324, -1.7976931348623157E308]];
+        yield 'int bounds' => [[PHP_INT_MIN, PHP_INT_MAX]];
+    }
+
     #[Property(runs: 200, generators: [PayloadGenerators::class, 'value'])]
     public function isDeterministic(mixed $value): void
     {
