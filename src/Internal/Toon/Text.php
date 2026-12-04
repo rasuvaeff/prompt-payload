@@ -20,33 +20,26 @@ final readonly class Text
     /**
      * Position of the first unquoted byte of $chars at or after $from.
      *
-     * @param int<0, max> $from
-     *
-     * @return int<0, max>|null
      */
     public static function find(string $text, string $chars, int $from): ?int
     {
         $length = \strlen($text);
-        $quoted = false;
+        $stops = $chars . '"';
+        $i = $from;
 
-        for ($i = $from; $i < $length; ++$i) {
-            $char = $text[$i];
-
-            if ($quoted) {
-                if ($char === '\\') {
-                    ++$i;
-                } elseif ($char === '"') {
-                    $quoted = false;
-                }
-
-                continue;
-            }
-
-            if ($char === '"') {
-                $quoted = true;
-            } elseif (str_contains($chars, $char)) {
+        while (($i += strcspn($text, $stops, $i)) < $length) {
+            if ($text[$i] !== '"') {
                 return $i;
             }
+
+            do {
+                ++$i;
+                $i += strcspn($text, '\\"', $i);
+
+                if ($i >= $length) {
+                    return null;
+                }
+            } while ($text[$i++] === '\\');
         }
 
         return null;
@@ -85,7 +78,7 @@ final readonly class Text
             'true' => true,
             'false' => false,
             'null' => null,
-            default => preg_match(self::NUMBER, $token) === 1 ? self::number($token) : $token,
+            default => strspn($token, '-0123456789', 0, 1) === 1 && preg_match(self::NUMBER, $token) === 1 ? self::number($token) : $token,
         };
     }
 
@@ -104,22 +97,18 @@ final readonly class Text
     {
         $length = \strlen($token);
         $out = '';
+        $i = 1;
 
-        for ($i = 1; isset($token[$i]); ++$i) {
-            $char = $token[$i];
+        while (($run = strcspn($token, '\\"', $i)) + $i < $length) {
+            $out .= substr($token, $i, $run);
+            $i += $run;
 
-            if ($char === '"') {
+            if ($token[$i] === '"') {
                 if ($i !== $length - 1) {
                     throw new InvalidToon($line, 'characters after a closing quote');
                 }
 
                 return $out;
-            }
-
-            if ($char !== '\\') {
-                $out .= $char;
-
-                continue;
             }
 
             $escape = $token[++$i] ?? '';
@@ -132,10 +121,7 @@ final readonly class Text
                 'u' => self::unicode(substr($token, $i + 1, 4), $line),
                 default => throw new InvalidToon($line, \sprintf('invalid escape "\\%s"', $escape)),
             };
-
-            if ($escape === 'u') {
-                $i += 4;
-            }
+            $i += $escape === 'u' ? 5 : 1;
         }
 
         throw new InvalidToon($line, 'unterminated string');

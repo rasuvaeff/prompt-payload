@@ -12,6 +12,7 @@ require __DIR__ . '/../../vendor/autoload.php';
 use Rasuvaeff\PromptPayload\AutoEncoder;
 use Rasuvaeff\PromptPayload\CompactJsonEncoder;
 use Rasuvaeff\PromptPayload\CsvEncoder;
+use Rasuvaeff\PromptPayload\MarkdownTableEncoder;
 use Rasuvaeff\PromptPayload\EncodedPayload;
 use Rasuvaeff\PromptPayload\InvalidPayload;
 use Rasuvaeff\PromptPayload\ToonEncoder;
@@ -40,7 +41,7 @@ foreach ($files as $file) {
         'prompt' => $prompt('', 'json', $escaped),
     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), "\n";
 
-    foreach ([new CompactJsonEncoder(), new ToonEncoder(), new CsvEncoder()] as $encoder) {
+    foreach ([new CompactJsonEncoder(), new ToonEncoder(), new CsvEncoder(), new MarkdownTableEncoder()] as $encoder) {
         try {
             $payload = $encoder->encode($data);
         } catch (InvalidPayload) {

@@ -417,7 +417,6 @@ final class Parser
     /**
      * A field list starting at the `{` at $at; leaves $at after its `}`.
      *
-     * @param int<0, max> $at
      *
      * @return list<Field>
      */

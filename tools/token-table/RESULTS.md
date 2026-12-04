@@ -13,6 +13,7 @@ Prompt = fixed task + format hint (none for JSON) + fenced block; see `render.ph
 | english_messages | json | 12142 | 2642 | 2666 | +0.0% | 2695 | +0.0% |
 | english_messages | toon | 9663 | 2148 | 2228 | -16.4% | 2249 | -16.5% |
 | english_messages | **csv** | 9355 | 1944 | 1988 | -25.4% | 2008 | -25.5% |
+| english_messages | markdown | 9465 | 2150 | 2197 | -17.6% | 2225 | -17.4% |
 | match_report | json (default escaping) | 2976 | 863 | 887 | +0.0% | 889 | +0.0% |
 | match_report | json | 2976 | 863 | 887 | +0.0% | 889 | +0.0% |
 | match_report | **toon** | 1041 | 546 | 627 | -29.3% | 627 | -29.5% |
@@ -20,6 +21,7 @@ Prompt = fixed task + format hint (none for JSON) + fenced block; see `render.ph
 | messages | json | 58551 | 12363 | 12387 | +0.0% | 17135 | +0.0% |
 | messages | toon | 51779 | 10972 | 11052 | -10.8% | 15801 | -7.8% |
 | messages | **csv** | 50771 | 10568 | 10612 | -14.3% | 15360 | -10.4% |
+| messages | markdown | 50983 | 10974 | 11022 | -11.0% | 15769 | -8.0% |
 | player_stats | json (default escaping) | 4152 | 1572 | 1596 | +0.0% | 1548 | +0.0% |
 | player_stats | json | 4152 | 1572 | 1596 | +0.0% | 1548 | +0.0% |
 | player_stats | **toon** | 1182 | 917 | 998 | -37.5% | 998 | -35.5% |
@@ -27,6 +29,7 @@ Prompt = fixed task + format hint (none for JSON) + fenced block; see `render.ph
 | short_table | json | 307 | 85 | 109 | +0.0% | 118 | +0.0% |
 | short_table | toon | 209 | 70 | 151 | +38.5% | 161 | +36.4% |
 | short_table | **csv** | 188 | 56 | 101 | -7.3% | 110 | -6.8% |
+| short_table | markdown | 203 | 68 | 115 | +5.5% | 123 | +4.2% |
 | tool_feed | json (default escaping) | 15693 | 7653 | 7677 | +331.3% | 7651 | +241.4% |
 | tool_feed | **json** | 7365 | 1756 | 1780 | +0.0% | 2241 | +0.0% |
 | tool_feed | toon | 7889 | 1998 | 2079 | +16.8% | 2574 | +14.9% |
