@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Rasuvaeff\PromptPayload\Benchmarks;
 
+use Rasuvaeff\PromptPayload\CsvEncoder;
+
 final class Tables
 {
     /** Timing is reported, not gated: shared CI runners are too noisy for a threshold. */
@@ -34,6 +36,11 @@ final class Tables
         }
 
         return $rows;
+    }
+
+    public static function explicitCsv(): int
+    {
+        return (new CsvEncoder())->encode(self::strings())->bytes;
     }
 
     /**

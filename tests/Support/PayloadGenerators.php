@@ -63,7 +63,7 @@ final class PayloadGenerators
     /**
      * Same columns in the same order, string cells only.
      */
-    public static function stringTable(): ArbitraryInterface
+    public static function stringTable(int $maxRows = 5): ArbitraryInterface
     {
         $cell = Gen::frequency([
             [3, Gen::stringFrom('abcЖ😀1', 1, 6)],
@@ -85,8 +85,64 @@ final class PayloadGenerators
                         array_map(strval(...), $cells),
                     )),
                 ),
-                5,
+                $maxRows,
             ),
+        );
+    }
+
+    /**
+     * @return array<string, ArbitraryInterface>
+     */
+    public static function autoInput(): array
+    {
+        return ['value' => Gen::frequency([
+            [2, self::stringTable(maxRows: 40)],
+            [2, self::numberTable(minRows: 8, maxRows: 40)],
+            [2, self::feed()],
+            [2, self::json()],
+        ])];
+    }
+
+    /**
+     * Uniform rows of small numbers: where TOON tables are at their best.
+     */
+    public static function numberTable(int $minRows = 1, int $maxRows = 12): ArbitraryInterface
+    {
+        return Gen::flatMap(
+            Gen::uniqueArrayOf(Gen::stringFrom('abcdefgh', 1, 6), 1, 5),
+            static fn(array $columns): ArbitraryInterface => Gen::arrayOf(
+                Gen::map(
+                    Gen::tuple(...array_fill(0, \count($columns), Gen::frequency([[4, Gen::intBetween(-999, 999)], [1, Gen::oneOf(true, null, 1.5)]]))),
+                    static fn(array $cells): JsonObject => JsonObject::fromPairs(array_map(
+                        static fn(string $column, mixed $cell): array => [$column, $cell],
+                        array_map(strval(...), $columns),
+                        $cells,
+                    )),
+                ),
+                $minRows,
+                $maxRows,
+            ),
+        );
+    }
+
+    /**
+     * Rows with nested objects, like a tool's message feed: TOON falls back
+     * to list items here and compact JSON tends to win.
+     */
+    public static function feed(): ArbitraryInterface
+    {
+        $author = Gen::map(
+            Gen::tuple(Gen::intBetween(1, 99), Gen::stringFrom('abcdefЖ', 1, 8)),
+            static fn(array $pair): JsonObject => JsonObject::fromPairs([['id', $pair[0]], ['name', $pair[1]]]),
+        );
+
+        return Gen::arrayOf(
+            Gen::map(
+                Gen::tuple(Gen::intBetween(1, 9999), $author, Gen::nullable($author), Gen::stringFrom('abc ЖЁ,.!', 0, 30)),
+                static fn(array $row): JsonObject => JsonObject::fromPairs([['id', $row[0]], ['author', $row[1]], ['reply_to', $row[2]], ['text', $row[3]]]),
+            ),
+            1,
+            8,
         );
     }
 

@@ -6,6 +6,7 @@ namespace Rasuvaeff\PromptPayload\Tests;
 
 use Rasuvaeff\PromptPayload\CompactJsonEncoder;
 use Rasuvaeff\PromptPayload\CsvEncoder;
+use Rasuvaeff\PromptPayload\Internal\CsvWriter;
 use Rasuvaeff\PromptPayload\JsonObject;
 use Rasuvaeff\PromptPayload\Notation;
 use Rasuvaeff\PromptPayload\Tests\Support\Failure;
@@ -19,6 +20,7 @@ use Testo\Test;
 
 #[Test]
 #[Covers(CsvEncoder::class)]
+#[Covers(CsvWriter::class)]
 final class CsvEncoderTest
 {
     public function writesHeaderAndRecordsSeparatedByCrlf(): void

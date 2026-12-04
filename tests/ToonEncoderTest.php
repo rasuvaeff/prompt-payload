@@ -6,6 +6,7 @@ namespace Rasuvaeff\PromptPayload\Tests;
 
 use Rasuvaeff\PromptPayload\CompactJsonEncoder;
 use Rasuvaeff\PromptPayload\Internal\ToonDecoder;
+use Rasuvaeff\PromptPayload\Internal\ToonWriter;
 use Rasuvaeff\PromptPayload\JsonObject;
 use Rasuvaeff\PromptPayload\Notation;
 use Rasuvaeff\PromptPayload\Tests\Support\ArrayModel;
@@ -23,6 +24,7 @@ use Testo\Test;
 
 #[Test]
 #[Covers(ToonEncoder::class)]
+#[Covers(ToonWriter::class)]
 #[Covers(ToonDelimiter::class)]
 final class ToonEncoderTest
 {

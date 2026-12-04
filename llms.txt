@@ -1,7 +1,7 @@
 # prompt-payload
 
 Token-efficient serialization of structured data for LLM prompts. Pre-release:
-TOON, compact JSON and CSV now; AutoEncoder before 0.1.0.
+the 0.1.0 API is complete.
 
 Install:
 
@@ -24,12 +24,16 @@ composer require rasuvaeff/prompt-payload
   It shines on uniform tables; on arrays of objects with nested objects it can
   be larger than compact JSON. Integral floats → ints, -0.0 → 0, table rows in
   header order, `{}` → empty document ''.
+- Default choice: `AutoEncoder` — smallest of TOON/CSV/compact JSON measured
+  as `formatHint . "\n" . text` (or `text` when the hint is empty); never larger
+  than compact JSON; ties prefer compact JSON, then TOON, then CSV.
 - Put `formatHint` before the block in the prompt; it is empty for compact JSON.
 - Sizes are bytes; no tokenizer ships. Implement `SizeMetric` for tokens.
 
 ## API
 
 ```php
+use Rasuvaeff\PromptPayload\AutoEncoder;
 use Rasuvaeff\PromptPayload\CompactJsonEncoder;
 use Rasuvaeff\PromptPayload\CsvEncoder;
 use Rasuvaeff\PromptPayload\InvalidPayload;
@@ -42,6 +46,10 @@ $rows = [
     ['id' => '1', 'name' => 'Ann'],
     ['id' => '2', 'name' => 'Bob, Jr.'],
 ];
+
+$auto = (new AutoEncoder())->encode($rows);          // Notation chosen by size
+$prompt = ($auto->formatHint === '' ? '' : $auto->formatHint . "\n") . $auto->text;
+new AutoEncoder(metric: $tokenCounter, toonDelimiter: ToonDelimiter::Comma, toonIndent: 2);
 
 $csv = (new CsvEncoder())->encode($rows);
 $csv->text;                 // "id,name\r\n1,Ann\r\n2,\"Bob, Jr.\""

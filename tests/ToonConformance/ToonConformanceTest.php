@@ -6,6 +6,7 @@ namespace Rasuvaeff\PromptPayload\Tests\ToonConformance;
 
 use HelgeSverre\Toon\Exceptions\DecodeException;
 use Rasuvaeff\PromptPayload\Internal\ToonDecoder;
+use Rasuvaeff\PromptPayload\Internal\ToonWriter;
 use Rasuvaeff\PromptPayload\Tests\Support\ArrayModel;
 use Rasuvaeff\PromptPayload\ToonDelimiter;
 use Rasuvaeff\PromptPayload\ToonEncoder;
@@ -22,6 +23,7 @@ use Testo\Test;
  */
 #[Test]
 #[Covers(ToonEncoder::class)]
+#[Covers(ToonWriter::class)]
 #[Covers(ToonDecoder::class)]
 final class ToonConformanceTest
 {

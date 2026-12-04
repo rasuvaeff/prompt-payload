@@ -7,10 +7,11 @@ Guidance for AI agents working on this package. Read before changing code.
 `rasuvaeff/prompt-payload` (`Rasuvaeff\PromptPayload`) serializes JSON-shaped PHP
 values for LLM prompts and reports their size against compact JSON. Public API:
 `PayloadEncoder` with `ToonEncoder`, `CompactJsonEncoder` and `CsvEncoder`
-(`AutoEncoder` follows, plan in the monorepo `_plans/PROMPT-PAYLOAD-PACKAGE-PLAN.md`),
+and `AutoEncoder` (plan in the monorepo `_plans/PROMPT-PAYLOAD-PACKAGE-PLAN.md`),
 `ToonDelimiter`, `EncodedPayload`, `Notation`, `JsonObject`, `SizeMetric`/`ByteSizeMetric`,
 `InvalidPayload`. `Internal\` holds the input normalizer, the JSON path helper
-the compact JSON writer and `ToonDecoder` (tests only for now), all `@internal`.
+the compact JSON, CSV and TOON writers and `ToonDecoder` (tests only for now),
+all `@internal`.
 
 ## Golden rules
 
@@ -63,6 +64,13 @@ make release-check
 - **Compact JSON is the baseline and must not depend on ini settings.**
   `CompactJsonWriter` sets `serialize_precision = -1` for the call and restores
   it in `finally`; `compactJsonBytes` of every encoder comes from it.
+- **`AutoEncoder` returns exactly the explicit encoder's result.** It normalizes
+  once and calls the same writers; candidates are measured as
+  `hint . "\n" . text` (bare `text` when the hint is empty), compared with a
+  strict `<` in the order compact JSON, TOON, CSV, so ties keep the earlier one.
+  CSV applicability is `CsvWriter::render()` returning `InvalidPayload` instead
+  of throwing. The property in `AutoEncoderTest` checks all of this against the
+  public encoders; keep both paths on the writers, never duplicate a writer.
 - **CSV cells are strings only.** Coercing numbers or `null` to text would make
   the output smaller and unreadable back as the same value; a numbers-as-text
   mode is a 0.2.0 candidate behind an explicit flag, never the default.

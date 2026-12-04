@@ -16,8 +16,7 @@ Token-efficient serialization of structured data for LLM prompts: TOON, CSV and 
 
 ## Status
 
-Pre-release. TOON, compact JSON and CSV are in place; the `AutoEncoder` that
-picks the smallest notation lands before 0.1.0.
+Pre-release: the 0.1.0 API is in place, the release itself is pending.
 
 ## Requirements
 
@@ -52,6 +51,34 @@ $payload->compactJsonBytes;     // bytes of the same value as compact JSON
 $payload->vsCompactJsonPercent; // negative when smaller than compact JSON
 ```
 
+### Picking the notation
+
+`AutoEncoder` encodes the value in every notation that can hold it and keeps
+the smallest. It measures the format hint and the block together, the way they
+go into the prompt (`hint . "\n" . block`), so TOON does not win on small data
+by leaving its explanation out of the count.
+
+```php
+use Rasuvaeff\PromptPayload\AutoEncoder;
+
+$payload = (new AutoEncoder())->encode($rows);
+
+$payload->notation; // Notation::Toon, ::Csv or ::CompactJson
+$prompt = ($payload->formatHint === '' ? '' : $payload->formatHint . "\n") . $payload->text;
+```
+
+- Compact JSON and TOON take any supported value, CSV only a table of strings,
+  so a valid payload always gets a result and is never larger than its compact
+  JSON by the chosen metric.
+- On a tie: compact JSON, then TOON, then CSV.
+- The result is exactly what the explicit encoder for that notation returns.
+- Sizes are bytes by default; pass `new AutoEncoder(metric: $yourTokenCounter)`
+  to choose by tokens. Byte order matched token order on our measurements
+  except for tab against comma, which is why comma is the default delimiter.
+- `toonDelimiter:` and `toonIndent:` configure the TOON candidate.
+- Choosing costs about twice the explicit encoder it ends up picking (every
+  candidate is written once).
+
 ### Data model
 
 | PHP value | JSON |
@@ -85,8 +112,7 @@ cycles, nesting deeper than 512 levels) throws `InvalidPayload`, an
 TOON follows [spec v4.4](https://github.com/toon-format/spec/blob/v4.4.0/SPEC.md):
 uniform arrays of objects become tables (`rows[2]{id,name}:` plus one row per
 line), so it wins most on tables of short values. On arrays of objects with
-nested objects it can be larger than compact JSON — measure, or let the
-`AutoEncoder` choose. `new ToonEncoder(delimiter: ToonDelimiter::Tab, indent: 4)`
+nested objects it can be larger than compact JSON — let `AutoEncoder` choose. `new ToonEncoder(delimiter: ToonDelimiter::Tab, indent: 4)`
 changes the delimiter (comma by default; tab and pipe) and the indent (1–16).
 Integral floats are written as integers, `-0.0` as `0`, and table rows in
 header order. An empty object is an empty document (`''`, 0 bytes, 0 lines).
@@ -110,7 +136,7 @@ CR and LF are refused too.
 ### Size
 
 `SizeMetric` measures prompt text; `ByteSizeMetric` (`strlen`) is the default
-the format selector will use. Plug in your tokenizer by implementing
+`AutoEncoder` uses. Plug in your tokenizer by implementing
 `measure(string $text): int`; the package ships none.
 
 `EncodedPayload::$lines` counts physical lines: CRLF is one break, a final
@@ -121,6 +147,7 @@ break adds no line, an empty block has 0 lines.
 | Type | Description |
 |---|---|
 | `PayloadEncoder` | `encode(mixed $payload): EncodedPayload` |
+| `AutoEncoder` | smallest of TOON, CSV and compact JSON by a `SizeMetric` |
 | `CompactJsonEncoder` | compact JSON, the baseline for every comparison |
 | `CsvEncoder` | RFC 4180 CSV for tables of strings |
 | `ToonEncoder` | TOON spec v4.4; `formatHint()` |
@@ -148,7 +175,7 @@ documented public API.
 
 | Script | Shows | Needs server? |
 |---|---|---|
-| `encode.php` | TOON, compact JSON and CSV of one table, sizes, a prompt from `formatHint` + `text`, refused CSV cell | no |
+| `encode.php` | TOON, compact JSON and CSV of one table, `AutoEncoder`'s choice, a prompt from `formatHint` + `text`, refused CSV cell | no |
 
 ## Development
 
