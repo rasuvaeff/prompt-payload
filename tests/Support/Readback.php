@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Rasuvaeff\PromptPayload\Tests\Support;
 
 use Rasuvaeff\PromptPayload\EncodedPayload;
-use Rasuvaeff\PromptPayload\Internal\ToonDecoder;
 use Rasuvaeff\PromptPayload\Notation;
+use Rasuvaeff\PromptPayload\ToonDecoder;
 
 /**
  * Reads an encoded block back by its notation, in the sorted array model

@@ -48,39 +48,6 @@ final class ArrayModel
     }
 
     /**
-     * True when the value holds an empty container or an object whose keys
-     * read as a list: the shapes the array model cannot tell apart.
-     */
-    public static function isAmbiguous(mixed $value): bool
-    {
-        if ($value instanceof \stdClass) {
-            $properties = get_object_vars($value);
-
-            if ($properties === [] || array_is_list($properties)) {
-                return true;
-            }
-
-            $value = array_values($properties);
-        }
-
-        if (!\is_array($value)) {
-            return false;
-        }
-
-        if ($value === []) {
-            return true;
-        }
-
-        foreach ($value as $item) {
-            if (self::isAmbiguous($item)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * @param array<array-key, mixed> $value
      *
      * @return array<array-key, mixed>

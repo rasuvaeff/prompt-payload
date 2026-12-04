@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Rasuvaeff\PromptPayload\Tests;
 
 use Rasuvaeff\PromptPayload\CompactJsonEncoder;
-use Rasuvaeff\PromptPayload\Internal\ToonDecoder;
 use Rasuvaeff\PromptPayload\Internal\ToonWriter;
 use Rasuvaeff\PromptPayload\JsonObject;
 use Rasuvaeff\PromptPayload\Notation;
-use Rasuvaeff\PromptPayload\Tests\Support\ArrayModel;
 use Rasuvaeff\PromptPayload\Tests\Support\Failure;
+use Rasuvaeff\PromptPayload\Tests\Support\JsonModel;
 use Rasuvaeff\PromptPayload\Tests\Support\PayloadGenerators;
+use Rasuvaeff\PromptPayload\ToonDecoder;
 use Rasuvaeff\PromptPayload\ToonDelimiter;
 use Rasuvaeff\PromptPayload\ToonEncoder;
 use Rasuvaeff\PropertyTesting\Classify;
@@ -129,10 +129,9 @@ final class ToonEncoderTest
     }
 
     /**
-     * Decoding the TOON text gives the value back, compared in the array model
-     * the dependency decodes into, with object keys sorted: tables write every
-     * row in header order. Exact forms of `{}`, `"0"` keys and key order outside
-     * tables are pinned by writesTheJsonModelFaithfully.
+     * Decoding the TOON text gives the value back exactly, `{}` and `[]` apart,
+     * with object keys sorted: tables write every row in header order. Key order
+     * outside tables is pinned by writesTheJsonModelFaithfully.
      */
     #[Property(runs: 300, generators: [PayloadGenerators::class, 'value'])]
     public function roundTripsThroughTheDecoder(mixed $value): void
@@ -141,7 +140,7 @@ final class ToonEncoderTest
 
         Classify::cover(\is_array($value) || $value instanceof JsonObject, 'container root', 30.0);
         Classify::when(str_contains($text, '{'), 'tabular form');
-        Assert::same(ArrayModel::sorted((new ToonDecoder())->decode($text)), ArrayModel::sorted($value));
+        Assert::same(JsonModel::sorted((new ToonDecoder())->decode($text)), JsonModel::sorted($value));
     }
 
     public static function roundTripsThroughTheDecoderExamples(): iterable
@@ -152,6 +151,8 @@ final class ToonEncoderTest
         yield 'keys with delimiters and Unicode' => [JsonObject::fromPairs([['a,b', 1], ['ключ|x', 2], ['', 3]])];
         yield 'int bounds' => [[PHP_INT_MIN, PHP_INT_MAX]];
         yield 'key with a leading NUL' => [JsonObject::fromPairs([["\0a", 'x']])];
+        yield 'empty object and empty list' => [JsonObject::fromPairs([['o', JsonObject::fromPairs([])], ['l', []]])];
+        yield 'object keyed like a list' => [[JsonObject::fromPairs([['0', 'x'], ['1', 'y']])]];
     }
 
     /**
@@ -162,7 +163,7 @@ final class ToonEncoderTest
     {
         $decoded = (new ToonDecoder())->decode((new ToonEncoder())->encode($rows)->text);
 
-        Assert::same(ArrayModel::of($decoded), ArrayModel::of($rows));
+        Assert::same(JsonModel::of($decoded), JsonModel::of($rows));
         Classify::cover(\count($rows) > 1, 'several rows', 30.0);
     }
 
