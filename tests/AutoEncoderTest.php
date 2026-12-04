@@ -10,6 +10,7 @@ use Rasuvaeff\PromptPayload\CsvEncoder;
 use Rasuvaeff\PromptPayload\EncodedPayload;
 use Rasuvaeff\PromptPayload\InvalidPayload;
 use Rasuvaeff\PromptPayload\JsonObject;
+use Rasuvaeff\PromptPayload\MarkdownTableEncoder;
 use Rasuvaeff\PromptPayload\Notation;
 use Rasuvaeff\PromptPayload\SizeMetric;
 use Rasuvaeff\PromptPayload\Tests\Support\ArrayModel;
@@ -98,6 +99,7 @@ final class AutoEncoderTest
             '[{"a":"x"}]',
             (new ToonEncoder())->formatHint() . "\n[1]{a}:\n  x",
             CsvEncoder::FORMAT_HINT . "\na\r\nx",
+            MarkdownTableEncoder::FORMAT_HINT . "\n|a|\n|-|\n|x|",
         ]);
     }
 
@@ -165,6 +167,7 @@ final class AutoEncoderTest
         Classify::cover($auto->notation === Notation::CompactJson, 'compact JSON', 10.0);
         Classify::cover($auto->notation === Notation::Toon, 'TOON', 10.0);
         Classify::cover($auto->notation === Notation::Csv, 'CSV', 10.0);
+        Classify::when($auto->notation === Notation::MarkdownTable, 'Markdown table');
         Assert::equals($auto, $candidates[$expected]);
         Assert::true($this->size($auto) <= $sizes[Notation::CompactJson->value]);
         Assert::same(Readback::of($auto), ArrayModel::sorted($value));
@@ -177,6 +180,22 @@ final class AutoEncoderTest
         yield 'empty list' => [[]];
         yield 'string table' => [self::stringRows(40)];
         yield 'number table' => [self::numberRows(40)];
+        yield 'quoted strings favour the Markdown table' => [self::quotedRows(20)];
+    }
+
+    public function quotedStringsPickTheMarkdownTable(): void
+    {
+        $auto = (new AutoEncoder())->encode(self::quotedRows(20));
+
+        Assert::same($auto->notation, Notation::MarkdownTable);
+        Assert::equals($auto, (new MarkdownTableEncoder())->encode(self::quotedRows(20)));
+    }
+
+    public function aTableTheMarkdownWriterRefusesKeepsTheBestSoFar(): void
+    {
+        $rows = array_map(static fn(array $row): array => ['q' => $row['q'] . "\n"] + $row, self::quotedRows(20));
+
+        Assert::same((new AutoEncoder())->encode($rows)->notation, Notation::Csv);
     }
 
     /**
@@ -194,6 +213,11 @@ final class AutoEncoderTest
         } catch (InvalidPayload) {
         }
 
+        try {
+            $candidates[Notation::MarkdownTable->value] = (new MarkdownTableEncoder())->encode($value);
+        } catch (InvalidPayload) {
+        }
+
         return $candidates;
     }
 
@@ -208,6 +232,14 @@ final class AutoEncoderTest
     private static function numberRows(int $count): array
     {
         return array_map(static fn(int $i): array => ['id' => $i, 'goals' => $i % 4, 'shots' => $i % 9], range(1, $count));
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    private static function quotedRows(int $count): array
+    {
+        return array_map(static fn(int $i): array => ['q' => \sprintf('say "%d", ok', $i), 'r' => \sprintf('"x", "%d"', $i)], range(1, $count));
     }
 
     /**

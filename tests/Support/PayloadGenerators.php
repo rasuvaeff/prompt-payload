@@ -74,6 +74,27 @@ final class PayloadGenerators
             [1, Gen::stringFrom("ab ,\"\r\nЖ", 0, 4)],
         ]);
 
+        return self::tableOf($column, $cell, $maxRows);
+    }
+
+    /**
+     * @return array<string, ArbitraryInterface>
+     */
+    public static function markdownTable(): array
+    {
+        $cell = Gen::frequency([
+            [3, Gen::stringFrom('ab|\\,"Ж😀', 0, 6)],
+            [1, Gen::elements(['a b', 'x | y', '\\|', ''])],
+        ]);
+
+        return ['rows' => self::tableOf(Gen::stringFrom('ab|\\Ж', 0, 4), $cell, 5)];
+    }
+
+    /**
+     * Rows with the same columns in the same order.
+     */
+    public static function tableOf(ArbitraryInterface $column, ArbitraryInterface $cell, int $maxRows): ArbitraryInterface
+    {
         return Gen::flatMap(
             Gen::uniqueArrayOf($column, 1, 4),
             static fn(array $columns): ArbitraryInterface => Gen::nonEmptyArrayOf(

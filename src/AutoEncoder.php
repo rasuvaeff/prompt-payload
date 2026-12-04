@@ -6,14 +6,16 @@ namespace Rasuvaeff\PromptPayload;
 
 use Rasuvaeff\PromptPayload\Internal\CompactJsonWriter;
 use Rasuvaeff\PromptPayload\Internal\CsvWriter;
+use Rasuvaeff\PromptPayload\Internal\MarkdownTableWriter;
 use Rasuvaeff\PromptPayload\Internal\PayloadNormalizer;
 use Rasuvaeff\PromptPayload\Internal\ToonWriter;
 
 /**
  * Encodes the payload in every notation that can hold it and keeps the one
  * whose format hint and block together measure smallest. Compact JSON and
- * TOON take any supported value, CSV only a table of strings, so a valid
- * payload always has a result. On a tie: compact JSON, then TOON, then CSV.
+ * TOON take any supported value, CSV and the Markdown table only a table of
+ * strings, so a valid payload always has a result. On a tie: compact JSON,
+ * then TOON, then CSV, then the Markdown table.
  *
  * @api
  */
@@ -66,8 +68,22 @@ final readonly class AutoEncoder implements PayloadEncoder
         }
 
         $csv = new EncodedPayload(text: $csv, notation: Notation::Csv, formatHint: CsvEncoder::FORMAT_HINT, compactJsonBytes: \strlen($json));
+        $csvSize = $this->size($csv);
 
-        return $this->size($csv) < $bestSize ? $csv : $best;
+        if ($csvSize < $bestSize) {
+            $best = $csv;
+            $bestSize = $csvSize;
+        }
+
+        $markdown = MarkdownTableWriter::render($normalized);
+
+        if ($markdown instanceof InvalidPayload) {
+            return $best;
+        }
+
+        $markdown = new EncodedPayload(text: $markdown, notation: Notation::MarkdownTable, formatHint: MarkdownTableEncoder::FORMAT_HINT, compactJsonBytes: \strlen($json));
+
+        return $this->size($markdown) < $bestSize ? $markdown : $best;
     }
 
     /**

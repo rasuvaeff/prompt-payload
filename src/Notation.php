@@ -12,4 +12,5 @@ enum Notation: string
     case Toon = 'toon';
     case Csv = 'csv';
     case CompactJson = 'json';
+    case MarkdownTable = 'markdown';
 }

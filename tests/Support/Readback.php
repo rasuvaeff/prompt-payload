@@ -10,7 +10,7 @@ use Rasuvaeff\PromptPayload\ToonDecoder;
 
 /**
  * Reads an encoded block back by its notation, in the sorted array model
- * (the one form all three notations can be compared in).
+ * (the one form all notations can be compared in).
  */
 final class Readback
 {
@@ -20,6 +20,7 @@ final class Readback
             Notation::CompactJson => ArrayModel::sorted(json_decode($payload->text, associative: false, depth: 512, flags: JSON_THROW_ON_ERROR)),
             Notation::Toon => ArrayModel::sorted((new ToonDecoder())->decode($payload->text)),
             Notation::Csv => ArrayModel::sorted(self::csvRows($payload->text)),
+            Notation::MarkdownTable => ArrayModel::sorted(self::markdownRows($payload->text)),
         };
     }
 
@@ -43,5 +44,31 @@ final class Readback
         fclose($handle);
 
         return $rows;
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    public static function markdownRows(string $text): array
+    {
+        $lines = explode("\n", $text);
+        $header = self::markdownCells($lines[0]);
+        $rows = [];
+
+        foreach (\array_slice($lines, 2) as $line) {
+            $rows[] = array_combine($header, self::markdownCells($line));
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function markdownCells(string $line): array
+    {
+        preg_match_all('/((?:\\\\.|[^|\\\\])*)\|/', substr($line, 1), $matches);
+
+        return array_map(static fn(string $cell): string => preg_replace('/\\\\(.)/', '$1', $cell) ?? $cell, $matches[1]);
     }
 }
