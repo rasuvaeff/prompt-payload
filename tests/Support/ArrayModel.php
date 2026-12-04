@@ -7,7 +7,7 @@ namespace Rasuvaeff\PromptPayload\Tests\Support;
 use Rasuvaeff\PromptPayload\JsonObject;
 
 /**
- * The JSON model helgesverre/toon decodes into: objects as PHP arrays, so `{}`
+ * A lossy JSON model: objects as PHP arrays, so `{}`
  * equals `[]` and `{"0":x}` equals `[x]`. Both sides of a TOON decode comparison
  * go through this one projection. Integral floats that fit an int become ints.
  */

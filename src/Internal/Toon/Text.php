@@ -160,8 +160,6 @@ final readonly class Text
             }
         }
 
-        $float = (float) $token;
-
-        return $float === 0.0 ? 0.0 : $float;
+        return (float) $token + 0.0;
     }
 }

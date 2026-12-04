@@ -26,6 +26,9 @@ final readonly class ToonWriter
 
     private string $unit;
 
+    /** @var array<string, string> §7.1 escapes for quoted strings and keys */
+    private array $escapes;
+
     /**
      * @param int $indent spaces per nesting level, 1 to 16
      */
@@ -40,6 +43,13 @@ final readonly class ToonWriter
         $this->delimiter = $documentDelimiter->value;
         $this->symbol = $documentDelimiter === ToonDelimiter::Comma ? '' : $documentDelimiter->value;
         $this->unit = str_repeat(' ', $indent);
+        $escapes = ['\\' => '\\\\', '"' => '\\"', "\n" => '\\n', "\r" => '\\r', "\t" => '\\t'];
+
+        foreach (range(0, 0x1F) as $code) {
+            $escapes[\chr($code)] ??= \sprintf('\\u%04x', $code);
+        }
+
+        $this->escapes = $escapes;
     }
 
     public function write(mixed $normalized): string
@@ -59,11 +69,11 @@ final readonly class ToonWriter
                 return '[]';
             }
 
-            $this->array('', $normalized, 0, $lines, true);
+            $this->array('', $normalized, 0, $lines, tabularAllowed: true);
         } else {
             $text = $this->primitive($normalized);
 
-            return \is_string($normalized) && str_starts_with($normalized, "\u{FEFF}") && $text[0] !== '"' ? self::quoted($normalized) : $text;
+            return \is_string($normalized) && str_starts_with($normalized, "\u{FEFF}") && $text[0] !== '"' ? $this->quoted($normalized) : $text;
         }
 
         return implode("\n", $lines);
@@ -80,7 +90,7 @@ final readonly class ToonWriter
     private function objectFields(JsonObject $object, int $depth, array &$lines): void
     {
         foreach ($object->pairs() as $pair) {
-            $this->field(self::key($pair[0]), $pair[1], $depth, $lines);
+            $this->field($this->key($pair[0]), $pair[1], $depth, $lines);
         }
     }
 
@@ -113,7 +123,7 @@ final readonly class ToonWriter
                 return;
             }
 
-            $this->array($key, $value, $depth, $lines, true);
+            $this->array($key, $value, $depth, $lines, tabularAllowed: true);
 
             return;
         }
@@ -187,7 +197,7 @@ final readonly class ToonWriter
                 return;
             }
 
-            $this->array('', $item, $depth, $lines, false, $marker);
+            $this->array('', $item, $depth, $lines, tabularAllowed: false, line: $marker);
 
             return;
         }
@@ -205,7 +215,7 @@ final readonly class ToonWriter
         $rowIndent = str_repeat($this->unit, $depth + 1);
 
         foreach ($object->pairs() as $pair) {
-            $lines[] = $rowIndent . self::key($pair[0]) . ': ' . implode($this->delimiter, $this->cells($pair[1], $fields));
+            $lines[] = $rowIndent . $this->key($pair[0]) . ': ' . implode($this->delimiter, $this->cells($pair[1], $fields));
         }
     }
 
@@ -296,7 +306,7 @@ final readonly class ToonWriter
         $entries = [];
 
         foreach ($fields as $field) {
-            $entries[] = self::key($field->name) . ($field->children === null ? '' : '{' . $this->fieldList($field->children) . '}');
+            $entries[] = $this->key($field->name) . ($field->children === null ? '' : '{' . $this->fieldList($field->children) . '}');
         }
 
         return implode($this->delimiter, $entries);
@@ -353,47 +363,35 @@ final readonly class ToonWriter
             $value === true => 'true',
             $value === false => 'false',
             \is_int($value) => (string) $value,
-            \is_float($value) => self::number($value),
+            \is_float($value) => $this->number($value),
             default => $this->string((string) $value),
         };
     }
 
     private function string(string $value): string
     {
-        $needsQuotes = $value === ''
-            || $value === 'true' || $value === 'false' || $value === 'null'
+        $needsQuotes = in_array($value, ['', 'true', 'false', 'null'], strict: true)
             || preg_match('/\A[ \t]|[ \t]\z|[:"\\\\\[\]{}\x00-\x1F]|\A[-#]|\A[+-]?[0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?\z/i', $value) === 1
             || str_contains($value, $this->delimiter);
 
-        return $needsQuotes ? self::quoted($value) : $value;
+        return $needsQuotes ? $this->quoted($value) : $value;
     }
 
-    private static function key(string $key): string
+    private function key(string $key): string
     {
-        return preg_match('/\A[A-Za-z_][A-Za-z0-9_.]*\z/', $key) === 1 ? $key : self::quoted($key);
+        return preg_match('/\A[A-Za-z_][A-Za-z0-9_.]*\z/', $key) === 1 ? $key : $this->quoted($key);
     }
 
-    private static function quoted(string $value): string
+    private function quoted(string $value): string
     {
-        return '"' . (string) preg_replace_callback(
-            '/[\\\\"\x00-\x1F]/',
-            static fn(array $match): string => match ($match[0]) {
-                '\\' => '\\\\',
-                '"' => '\"',
-                "\n" => '\n',
-                "\r" => '\r',
-                "\t" => '\t',
-                default => \sprintf('\u%04x', \ord($match[0])),
-            },
-            $value,
-        ) . '"';
+        return '"' . strtr($value, $this->escapes) . '"';
     }
 
     /**
      * Canonical decimal for 1e-6 <= |n| < 1e21 (and 0), exponent form outside,
      * with the fewest digits that round-trip.
      */
-    private static function number(float $value): string
+    private function number(float $value): string
     {
         if ($value === 0.0) {
             return '0';
@@ -403,7 +401,7 @@ final readonly class ToonWriter
         ini_set('serialize_precision', '-1');
 
         try {
-            $shortest = var_export($value, true);
+            $shortest = var_export($value, return: true);
         } finally {
             if ($precision !== false) {
                 ini_set('serialize_precision', $precision);

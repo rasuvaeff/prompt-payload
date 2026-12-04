@@ -1,6 +1,6 @@
 # prompt-payload
 
-Token-efficient serialization of structured data for LLM prompts.
+Token-efficient serialization of structured data for LLM prompts, and a TOON v4.4 decoder.
 
 Install:
 
@@ -19,13 +19,23 @@ composer require rasuvaeff/prompt-payload
   `path` (`$.rows[2].name`) and `reason`. Nesting limit: 512 levels.
 - `CsvEncoder` accepts only a non-empty list of non-empty objects with the same
   columns in the same order and string values; no control characters but CR/LF.
-- `ToonEncoder` writes TOON spec v4.4 (via helgesverre/toon, forced to V4_4).
+  `new CsvEncoder(scalarsAsText: true)` also takes number/bool/null cells and
+  writes them as compact JSON text (types are lost; hint `SCALARS_AS_TEXT_HINT`).
+- `MarkdownTableEncoder` takes the same tables of strings, cells without line
+  breaks, control characters or edge whitespace; writes `|a|b|` / `|-|-|`,
+  escaping only `\` and `|`.
+- `ToonEncoder` writes TOON spec v4.4 (own encoder, no dependency).
   It shines on uniform tables; on arrays of objects with nested objects it can
   be larger than compact JSON. Integral floats → ints, -0.0 → 0, table rows in
   header order, `{}` → empty document ''.
-- Default choice: `AutoEncoder` — smallest of TOON/CSV/compact JSON measured
-  as `formatHint . "\n" . text` (or `text` when the hint is empty); never larger
-  than compact JSON; ties prefer compact JSON, then TOON, then CSV.
+- Default choice: `AutoEncoder` — smallest of TOON/CSV/Markdown table/compact
+  JSON measured as `formatHint . "\n" . text` (or `text` when the hint is empty);
+  never larger than compact JSON; ties prefer compact JSON, then TOON, then CSV,
+  then Markdown. CSV only in strings-only mode.
+- `ToonDecoder` decodes TOON v4.4: objects → `JsonObject`, arrays → lists (`{}`
+  and `[]` stay apart); strict by default (spec §14), `strict: false` applies the
+  §14.4 recoveries; errors throw `InvalidToon` (`toonLine`, `reason`). Ints that
+  fit `int` → int, other numbers → float.
 - Put `formatHint` before the block in the prompt; it is empty for compact JSON.
 - Sizes are bytes; no tokenizer ships. Implement `SizeMetric` for tokens.
 
@@ -36,9 +46,12 @@ use Rasuvaeff\PromptPayload\AutoEncoder;
 use Rasuvaeff\PromptPayload\CompactJsonEncoder;
 use Rasuvaeff\PromptPayload\CsvEncoder;
 use Rasuvaeff\PromptPayload\InvalidPayload;
+use Rasuvaeff\PromptPayload\InvalidToon;
 use Rasuvaeff\PromptPayload\JsonObject;
+use Rasuvaeff\PromptPayload\MarkdownTableEncoder;
 use Rasuvaeff\PromptPayload\Notation;
 use Rasuvaeff\PromptPayload\ToonDelimiter;
+use Rasuvaeff\PromptPayload\ToonDecoder;
 use Rasuvaeff\PromptPayload\ToonEncoder;
 
 $rows = [
@@ -66,6 +79,19 @@ new ToonEncoder(delimiter: ToonDelimiter::Tab, indent: 4); // Comma (default) | 
 
 $json = (new CompactJsonEncoder())->encode(['city' => 'Москва/Moscow', 'ratio' => 1.0]);
 $json->text;                // {"city":"Москва/Moscow","ratio":1}  (Unicode and slashes unescaped)
+
+(new CsvEncoder(scalarsAsText: true))->encode([['n' => 2, 'x' => null]])->text; // "n,x\r\n2,null"
+(new MarkdownTableEncoder())->encode($rows)->text; // "|id|name|\n|-|-|\n|1|Ann|\n|2|Bob, Jr.|"
+
+$decoded = (new ToonDecoder())->decode("users[2]{id,name}:\n  1,Ann\n  2,Bob"); // JsonObject
+new ToonDecoder(strict: false, indent: 4);
+(new ToonDecoder())->validate($text); // list<InvalidToon>: trailing-space lines, then the first decode error
+try {
+    (new ToonDecoder())->decode("a[3]: x,y");
+} catch (InvalidToon $e) {
+    $e->toonLine; // 1
+    $e->reason;   // 'header declares 3, found 2'
+}
 
 JsonObject::fromPairs([['0', 'a'], ['', 'b']]); // {"0":"a","":"b"}; duplicate keys throw
 JsonObject::fromArray([]);                      // {}

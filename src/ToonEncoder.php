@@ -9,7 +9,7 @@ use Rasuvaeff\PromptPayload\Internal\PayloadNormalizer;
 use Rasuvaeff\PromptPayload\Internal\ToonWriter;
 
 /**
- * TOON, spec v4.4 (helgesverre/toon, always in V4_4 mode). Integral floats are
+ * TOON, spec v4.4 (own encoder). Integral floats are
  * written as integers and -0.0 as 0; tables put each row's fields in header order.
  *
  * @api

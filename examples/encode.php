@@ -10,6 +10,7 @@ use Rasuvaeff\PromptPayload\CsvEncoder;
 use Rasuvaeff\PromptPayload\EncodedPayload;
 use Rasuvaeff\PromptPayload\InvalidPayload;
 use Rasuvaeff\PromptPayload\JsonObject;
+use Rasuvaeff\PromptPayload\MarkdownTableEncoder;
 use Rasuvaeff\PromptPayload\ToonEncoder;
 
 $messages = [
@@ -56,3 +57,12 @@ try {
 } catch (InvalidPayload $failure) {
     echo $failure->getMessage(), "\n";
 }
+
+// Markdown table: single-line cells only; quotes and commas need no escaping.
+echo (new MarkdownTableEncoder())->encode([
+    ['author' => 'anna', 'text' => 'Great match, "finally"!'],
+    ['author' => 'oleg', 'text' => 'a | b'],
+])->text, "\n\n";
+
+// Numbers as text: an explicit opt-in, the cell types are lost on reading.
+echo (new CsvEncoder(scalarsAsText: true))->encode([['player' => 'anna', 'goals' => 2, 'rating' => 7.5, 'injured' => null]])->text, "\n";

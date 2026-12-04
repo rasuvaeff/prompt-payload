@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.1.0 — 2026-12-04
 
-- `AutoEncoder`: keeps the smallest of TOON, CSV and compact JSON by a `SizeMetric` (bytes by default), measuring the format hint with the block; ties prefer compact JSON, then TOON.
+- `AutoEncoder`: keeps the smallest of TOON, CSV, Markdown table and compact JSON by a `SizeMetric` (bytes by default), measuring the format hint with the block; ties prefer compact JSON, then TOON, then CSV.
 - `CompactJsonEncoder`: compact JSON with Unicode and slashes unescaped, numbers independent of `serialize_precision`.
-- `CsvEncoder`: RFC 4180 CSV for tables of strings, refusing what it cannot read back as written.
+- `CsvEncoder`: RFC 4180 CSV for tables of strings, refusing what it cannot read back as written; `scalarsAsText: true` opts into numbers, booleans and null as text.
+- `MarkdownTableEncoder`: compact GitHub-flavored Markdown table for tables of strings.
+- `ToonEncoder` (+ `ToonDelimiter`): own TOON spec v4.4 encoder; `{}` and `"0"` keys written exactly.
+- `ToonDecoder` + `InvalidToon`: own TOON spec v4.4 decoder, strict and non-strict, objects as `JsonObject` so `{}` and `[]` stay apart; `validate()`.
 - `EncodedPayload`, `Notation`, `JsonObject`, `SizeMetric`/`ByteSizeMetric`, `InvalidPayload` with a JSON path.
-- `ToonEncoder` (+ `ToonDelimiter`): TOON spec v4.4 through `helgesverre/toon` ^3.3, forced to V4_4, objects passed as `stdClass` so `{}` and `"0"` keys survive.
-- TOON conformance corpus v4.4.0 (MIT) in `tests/`, run through the adapters: encoding byte for byte, decoding in the array model.
+- No runtime dependencies.
+- TOON conformance corpus v4.4.0 (MIT) in `tests/`: every encode case byte for byte, every decode case exactly.

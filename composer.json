@@ -1,6 +1,6 @@
 {
     "name": "rasuvaeff/prompt-payload",
-    "description": "Token-efficient serialization of structured data for LLM prompts: TOON, CSV and compact JSON with automatic format selection",
+    "description": "Token-efficient serialization of structured data for LLM prompts: TOON, CSV, Markdown tables and compact JSON with automatic format selection, plus a TOON v4.4 decoder",
     "license": "BSD-3-Clause",
     "type": "library",
     "keywords": [

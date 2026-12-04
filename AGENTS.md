@@ -6,12 +6,14 @@ Guidance for AI agents working on this package. Read before changing code.
 
 `rasuvaeff/prompt-payload` (`Rasuvaeff\PromptPayload`) serializes JSON-shaped PHP
 values for LLM prompts and reports their size against compact JSON. Public API:
-`PayloadEncoder` with `ToonEncoder`, `CompactJsonEncoder` and `CsvEncoder`
-and `AutoEncoder` (plan in the monorepo `_plans/PROMPT-PAYLOAD-PACKAGE-PLAN.md`),
-`ToonDelimiter`, `EncodedPayload`, `Notation`, `JsonObject`, `SizeMetric`/`ByteSizeMetric`,
-`InvalidPayload`. `Internal\` holds the input normalizer, the JSON path helper
-the compact JSON, CSV and TOON writers and `ToonDecoder` (tests only for now),
-all `@internal`.
+`PayloadEncoder` with `ToonEncoder`, `CompactJsonEncoder`, `CsvEncoder`,
+`MarkdownTableEncoder` and `AutoEncoder` (plan in the monorepo
+`_plans/PROMPT-PAYLOAD-PACKAGE-PLAN.md`), `ToonDecoder` + `InvalidToon`,
+`ToonDelimiter`, `EncodedPayload`, `Notation`, `JsonObject`,
+`SizeMetric`/`ByteSizeMetric`, `InvalidPayload`. `Internal\` holds the input
+normalizer, the JSON path helper, the compact JSON, CSV, Markdown and TOON
+writers, and `Internal\Toon\` the TOON decoder (line preparation, quote-aware
+scanner, recursive-descent parser), all `@internal`. No runtime dependencies.
 
 ## Golden rules
 
@@ -22,6 +24,8 @@ all `@internal`.
    coerces a value to make it fit (a number into a CSV string, `null` into an
    empty cell); it throws `InvalidPayload` with the JSON path. The only
    normalization is the documented one: integral floats are written as integers.
+   The single opt-in exception is `CsvEncoder(scalarsAsText: true)`: explicit,
+   announced by its own format hint, and never used by `AutoEncoder`.
 4. **Preserve the public contract.** Update README + tests with any API change.
 
 ## Commands
@@ -67,28 +71,19 @@ make release-check
 - **`AutoEncoder` returns exactly the explicit encoder's result.** It normalizes
   once and calls the same writers; candidates are measured as
   `hint . "\n" . text` (bare `text` when the hint is empty), compared with a
-  strict `<` in the order compact JSON, TOON, CSV, so ties keep the earlier one.
-  CSV applicability is `CsvWriter::render()` returning `InvalidPayload` instead
-  of throwing. The property in `AutoEncoderTest` checks all of this against the
+  strict `<` in the order compact JSON, TOON, CSV, Markdown table, so ties keep
+  the earlier one. CSV and Markdown applicability is `CsvWriter::render()` /
+  `MarkdownTableWriter::render()` returning `InvalidPayload` instead of throwing. The property in `AutoEncoderTest` checks all of this against the
   public encoders; keep both paths on the writers, never duplicate a writer.
-- **CSV cells are strings only.** Coercing numbers or `null` to text would make
-  the output smaller and unreadable back as the same value; a numbers-as-text
-  mode is a 0.2.0 candidate behind an explicit flag, never the default.
-- **TOON is `helgesverre/toon` in V4_4 mode, always.** The library defaults to
-  v3.3; every `EncodeOptions`/`DecodeOptions` the adapters build names
-  `SpecVersion::V4_4`. Never hand a `JsonObject` to the library: it reads public
-  properties, finds none and writes `{}` without an error. `ToonEncoder` converts
-  the normalized tree to `stdClass` by array cast, which keeps `"0"`, `""` and
-  NUL-led keys (property assignment throws on the last).
-- **The dependency decodes objects into PHP arrays.** `{}` and `[]`, `{"0":x}` and
-  `[x]` collapse in `ToonDecoder`. Decode conformance and round-trip properties
-  compare in that array model (`tests/Support/ArrayModel`); the exact forms are
-  pinned by encode text. `ToonConformanceTest::ARRAY_MODEL_ONLY` lists the
-  corpus cases the model cannot settle and must match the corpus. A public
-  decoder needs an upstream option for `stdClass` output or an own parser.
-- **Raising the `helgesverre/toon` constraint needs a green corpus.** A red
-  `ToonConformanceTest` blocks the bump; error cases count only as a
-  `DecodeException`, and an unknown corpus option fails the test.
+- **CSV cells are strings only by default.** `scalarsAsText` is the explicit
+  opt-in; `AutoEncoder` never passes it.
+- **TOON encoder and decoder are our own, spec v4.4.** Any change must keep the
+  whole v4.4.0 corpus green: 160 encode cases byte for byte, 404 decode cases
+  exactly in the JSON model (`tests/Support/JsonModel`, `{}` ≠ `[]`), errors as
+  `InvalidToon`. An unknown corpus option fails the test. Moving to a newer
+  spec means re-importing the corpus first.
+- **The decoder's scanner is the hot path.** `Internal\Toon\Text::find()` and
+  `unquote()` jump with `strcspn`; a byte-by-byte rewrite doubled decode time.
 - **The TOON corpus is MIT and stays in `tests/`.** `tests/` is export-ignored,
   so the corpus never ships in the BSD-3-Clause archive. Move the pin only
   through `bin/import-toon-fixtures`; `CorpusTest` fails on a partial import.

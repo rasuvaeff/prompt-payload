@@ -46,7 +46,7 @@ final readonly class Lines
 
             if ($content === '') {
                 if ($raw === '' || !$strict) {
-                    $lines[] = new Line($number, 0, '', true);
+                    $lines[] = new Line($number, 0, '', blank: true);
 
                     continue;
                 }
@@ -54,7 +54,7 @@ final readonly class Lines
                 throw new InvalidToon($number, 'a line of only whitespace must not contain a tab');
             }
 
-            $lines[] = new Line($number, self::depth($indentation, $indent, $strict, $number), $content, false);
+            $lines[] = new Line($number, self::depth($indentation, $indent, $strict, $number), $content, blank: false);
         }
 
         return $lines;

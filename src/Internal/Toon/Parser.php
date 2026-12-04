@@ -43,7 +43,7 @@ final class Parser
 
         $first = $this->peek();
 
-        if ($first === null) {
+        if (!$first instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Line) {
             return JsonObject::fromPairs([]);
         }
 
@@ -53,7 +53,7 @@ final class Parser
 
         $header = $this->header($first->content, $first->number);
 
-        if ($header !== null && $header->key === null) {
+        if ($header instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Header && $header->key === null) {
             $this->take();
             $value = $this->headerValue($header, $first->number, 1);
             $this->expectEnd();
@@ -68,7 +68,7 @@ final class Parser
             return [];
         }
 
-        if ($header === null && Text::find($first->content, ':', 0) === null && $this->nonBlankCount() === 1) {
+        if (!$header instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Header && Text::find($first->content, ':', 0) === null && $this->nonBlankCount() === 1) {
             return Text::value($first->content, $first->number);
         }
 
@@ -80,7 +80,7 @@ final class Parser
 
     private function objectBody(int $depth, Pairs $pairs): void
     {
-        while (($line = $this->peek()) !== null && $line->depth >= $depth) {
+        while (($line = $this->peek()) instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Line && $line->depth >= $depth) {
             if ($line->depth > $depth) {
                 throw new InvalidToon($line->number, 'line is indented deeper than its scope');
             }
@@ -100,7 +100,7 @@ final class Parser
     {
         $header = $this->header($text, $number);
 
-        if ($header !== null) {
+        if ($header instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Header) {
             if ($header->key === null) {
                 throw new InvalidToon($number, 'a keyless header is only valid at the root or as a list item');
             }
@@ -144,7 +144,7 @@ final class Parser
     {
         $line = $this->peek();
 
-        if ($line === null || $line->depth < $content) {
+        if (!$line instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Line || $line->depth < $content) {
             return null;
         }
 
@@ -185,7 +185,7 @@ final class Parser
         if ($depth !== null) {
             $outer = $this->inSpan;
 
-            while (($line = $this->peek()) !== null && $line->depth >= $depth) {
+            while (($line = $this->peek()) instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Line && $line->depth >= $depth) {
                 if ($line->depth > $depth) {
                     throw new InvalidToon($line->number, 'line is indented deeper than its scope');
                 }
@@ -224,7 +224,7 @@ final class Parser
 
         $header = $this->header($rest, $line->number);
 
-        if ($header !== null && $header->key === null) {
+        if ($header instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Header && $header->key === null) {
             if ($header->fields !== null) {
                 throw new InvalidToon($line->number, 'a keyless header with fields is only valid at the root');
             }
@@ -232,7 +232,7 @@ final class Parser
             return $this->headerValue($header, $line->number, $depth + 1);
         }
 
-        if ($header === null && Text::find($rest, ':', 0) === null) {
+        if (!$header instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Header && Text::find($rest, ':', 0) === null) {
             return Text::value($rest, $line->number);
         }
 
@@ -257,7 +257,7 @@ final class Parser
         if ($depth !== null) {
             $outer = $this->inSpan;
 
-            while (($line = $this->peek()) !== null && $line->depth >= $depth) {
+            while (($line = $this->peek()) instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Line && $line->depth >= $depth) {
                 if ($line->depth > $depth) {
                     throw new InvalidToon($line->number, 'line is indented deeper than its scope');
                 }
@@ -293,7 +293,7 @@ final class Parser
         if ($depth !== null) {
             $outer = $this->inSpan;
 
-            while (($line = $this->peek()) !== null && $line->depth >= $depth) {
+            while (($line = $this->peek()) instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Line && $line->depth >= $depth) {
                 if ($line->depth > $depth) {
                     throw new InvalidToon($line->number, 'line is indented deeper than its scope');
                 }
@@ -371,7 +371,7 @@ final class Parser
         $line = $number;
         $keyToken = substr($text, 0, $bracket);
 
-        if ($keyToken !== '' && \in_array(substr($keyToken, -1), [' ', "\t"], true)) {
+        if ($keyToken !== '' && \in_array(substr($keyToken, -1), [' ', "\t"], strict: true)) {
             throw new InvalidToon($line, 'whitespace before a bracket segment');
         }
 
@@ -435,7 +435,7 @@ final class Parser
 
             $char = $text[$stop];
 
-            if ($char !== '{' && $char !== '}' && $char !== $delimiter) {
+            if (!in_array($char, ['{', '}', $delimiter], strict: true)) {
                 throw new InvalidToon($line, 'a field list uses a delimiter other than the header\'s');
             }
 
@@ -457,7 +457,7 @@ final class Parser
                 $children = $this->fields($text, $at, $delimiter, $line);
                 $tail = Text::find($text, self::FIELD_STOPS, $at) ?? \strlen($text);
 
-                if (trim(substr($text, $at, $tail - $at), ' ') !== '' || !\in_array($text[$tail] ?? '', ['}', $delimiter], true)) {
+                if (trim(substr($text, $at, $tail - $at), ' ') !== '' || !\in_array($text[$tail] ?? '', ['}', $delimiter], strict: true)) {
                     throw new InvalidToon($line, 'malformed field list');
                 }
 
@@ -467,7 +467,7 @@ final class Parser
 
             $decoded = Text::key($name, $line);
 
-            if ($this->strict && \in_array($decoded, $names, true)) {
+            if ($this->strict && \in_array($decoded, $names, strict: true)) {
                 throw new InvalidToon($line, \sprintf('duplicate field "%s"', $decoded));
             }
 
@@ -509,7 +509,7 @@ final class Parser
     {
         $line = $this->peek();
 
-        if ($line !== null) {
+        if ($line instanceof \Rasuvaeff\PromptPayload\Internal\Toon\Line) {
             throw new InvalidToon($line->number, 'unexpected content after the document\'s root value');
         }
     }
