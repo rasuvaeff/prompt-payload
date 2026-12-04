@@ -89,6 +89,10 @@ make release-check
   cells are read by index. It returns only JSON-model values (no `INF`) and
   enforces the encoders' 512-level limit, so every decoded value encodes again;
   `ToonDecoderTest` pins both bounds. Only `InvalidToon` may leave `decode()`.
+  `ToonFuzzTest` keeps the review's fuzzers as properties: hostile values round-trip
+  exactly, and damaged corpus documents either decode to an encodable value or are
+  refused with `InvalidToon` on a real line. New syntax goes into
+  `ToonFuzzGenerators::ATOMS`/`DAMAGE`.
 - **`serialize_precision` is switched once per document**, in
   `CompactJsonWriter::withShortestFloats()`; writers inside it call `var_export`
   or `CompactJsonWriter::scalar()` and never touch the ini themselves.
