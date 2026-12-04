@@ -249,6 +249,26 @@ final class ToonDecoderTest
         yield 'object in a list' => [self::nested(510) . "k[1]:\n" . str_repeat('  ', 511) . '- a: 1', 512];
     }
 
+    #[DataProvider('siblingProvider')]
+    public function siblingsDoNotAddUpToTheDepthLimit(string $toon): void
+    {
+        Assert::same(\count((new ToonDecoder())->decode($toon)), 600);
+    }
+
+    public static function siblingProvider(): iterable
+    {
+        $lines = static fn(\Closure $line): string => implode("\n", array_map($line, range(1, 600)));
+
+        yield 'empty objects' => [$lines(static fn(int $i): string => "k{$i}:")];
+        yield 'nested objects' => [$lines(static fn(int $i): string => "k{$i}:\n  a: 1")];
+        yield 'empty lists' => [$lines(static fn(int $i): string => "k{$i}: []")];
+        yield 'inline lists' => [$lines(static fn(int $i): string => "k{$i}[1]: x")];
+        yield 'tables' => [$lines(static fn(int $i): string => "k{$i}[1]{a{b}}:\n  1")];
+        yield 'empty objects in a list' => ["[600]:\n" . $lines(static fn(int $i): string => '  -')];
+        yield 'empty lists in a list' => ["[600]:\n" . $lines(static fn(int $i): string => '  - []')];
+        yield 'objects in a list' => ["[600]:\n" . $lines(static fn(int $i): string => '  - a: 1')];
+    }
+
     public function theDecoderForgetsTheDepthOfAFailedDocument(): void
     {
         $decoder = new ToonDecoder();

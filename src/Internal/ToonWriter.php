@@ -404,6 +404,10 @@ final readonly class ToonWriter
 
         $shortest = var_export($value, return: true);
 
+        if (!str_contains($shortest, 'E')) {
+            return str_ends_with($shortest, '.0') ? substr($shortest, 0, -2) : $shortest;
+        }
+
         preg_match('/\A(-?)(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?\z/i', $shortest, $m);
         $sign = $m[1];
         $digits = $m[2] . ($m[3] ?? '');
