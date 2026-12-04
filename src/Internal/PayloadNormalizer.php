@@ -27,24 +27,41 @@ final readonly class PayloadNormalizer
      */
     public static function normalize(mixed $payload): mixed
     {
-        return self::value($payload, Path::ROOT, 0, []);
+        return self::value($payload, Path::ROOT, null, 0, []);
     }
 
     /**
-     * @param non-empty-string $path
+     * The value's path is its parent's plus $segment (none at the root); it is
+     * built only for containers and errors, not for every scalar.
+     *
+     * @param non-empty-string $parent
      * @param array<int, true> $ancestors object ids on the current path
      *
      * @return NormalizedValue
      */
-    private static function value(mixed $value, string $path, int $depth, array $ancestors): mixed
+    private static function value(mixed $value, string $parent, int|string|null $segment, int $depth, array $ancestors): mixed
     {
         return match (true) {
             $value === null, \is_bool($value), \is_int($value) => $value,
-            \is_float($value) => is_finite($value) ? $value : throw new InvalidPayload($path, 'a JSON number must be finite'),
-            \is_string($value) => self::isUtf8($value) ? $value : throw new InvalidPayload($path, 'string is not valid UTF-8'),
-            \is_array($value) => self::container($value, $path, $depth, $ancestors),
-            $value instanceof JsonObject, $value instanceof \stdClass => self::object($value, $path, $depth, $ancestors),
-            default => throw new InvalidPayload($path, \sprintf('unsupported value of type %s', get_debug_type($value))),
+            \is_float($value) => is_finite($value) ? $value : throw new InvalidPayload(self::path($parent, $segment), 'a JSON number must be finite'),
+            \is_string($value) => self::isUtf8($value) ? $value : throw new InvalidPayload(self::path($parent, $segment), 'string is not valid UTF-8'),
+            \is_array($value) => self::container($value, self::path($parent, $segment), $depth, $ancestors),
+            $value instanceof JsonObject, $value instanceof \stdClass => self::object($value, self::path($parent, $segment), $depth, $ancestors),
+            default => throw new InvalidPayload(self::path($parent, $segment), \sprintf('unsupported value of type %s', get_debug_type($value))),
+        };
+    }
+
+    /**
+     * @param non-empty-string $parent
+     *
+     * @return non-empty-string
+     */
+    private static function path(string $parent, int|string|null $segment): string
+    {
+        return match (true) {
+            $segment === null => $parent,
+            \is_int($segment) => Path::index($parent, $segment),
+            default => Path::key($parent, $segment),
         };
     }
 
@@ -65,7 +82,7 @@ final readonly class PayloadNormalizer
         $items = [];
 
         foreach (array_keys($value) as $index) {
-            $items[] = self::value($value[$index], Path::index($path, $index), $depth + 1, $ancestors);
+            $items[] = self::value($value[$index], $path, $index, $depth + 1, $ancestors);
         }
 
         return $items;
@@ -100,13 +117,11 @@ final readonly class PayloadNormalizer
         $normalized = [];
 
         foreach ($pairs as $pair) {
-            $itemPath = Path::key($path, $pair[0]);
-
             if (!self::isUtf8($pair[0])) {
-                throw new InvalidPayload($itemPath, 'key is not valid UTF-8');
+                throw new InvalidPayload(Path::key($path, $pair[0]), 'key is not valid UTF-8');
             }
 
-            $normalized[] = [$pair[0], self::value($pair[1], $itemPath, $depth + 1, $ancestors)];
+            $normalized[] = [$pair[0], self::value($pair[1], $path, $pair[0], $depth + 1, $ancestors)];
         }
 
         return JsonObject::fromPairs($normalized);
