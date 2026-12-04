@@ -32,4 +32,22 @@ final readonly class Field
 
         return $count;
     }
+
+    /**
+     * Levels of nested objects one row of these fields decodes to.
+     *
+     * @param list<Field> $fields
+     */
+    public static function depth(array $fields): int
+    {
+        $deepest = 0;
+
+        foreach ($fields as $field) {
+            if ($field->children !== null) {
+                $deepest = max($deepest, self::depth($field->children));
+            }
+        }
+
+        return $deepest + 1;
+    }
 }

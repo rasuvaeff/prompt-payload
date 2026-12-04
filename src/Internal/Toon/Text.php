@@ -19,7 +19,6 @@ final readonly class Text
 
     /**
      * Position of the first unquoted byte of $chars at or after $from.
-     *
      */
     public static function find(string $text, string $chars, int $from): ?int
     {
@@ -78,7 +77,7 @@ final readonly class Text
             'true' => true,
             'false' => false,
             'null' => null,
-            default => strspn($token, '-0123456789', 0, 1) === 1 && preg_match(self::NUMBER, $token) === 1 ? self::number($token) : $token,
+            default => strspn($token, '-0123456789', 0, 1) === 1 && preg_match(self::NUMBER, $token) === 1 ? self::number($token, $line) : $token,
         };
     }
 
@@ -150,7 +149,7 @@ final readonly class Text
         return \chr(0xE0 | $code >> 12) . \chr(0x80 | $code >> 6 & 0x3F) . \chr(0x80 | $code & 0x3F);
     }
 
-    private static function number(string $token): int|float
+    private static function number(string $token, int $line): int|float
     {
         if (strpbrk($token, '.eE') === false) {
             $int = (int) $token;
@@ -160,6 +159,12 @@ final readonly class Text
             }
         }
 
-        return (float) $token + 0.0;
+        $float = (float) $token + 0.0;
+
+        if (is_infinite($float)) {
+            throw new InvalidToon($line, 'number is out of range');
+        }
+
+        return $float;
     }
 }

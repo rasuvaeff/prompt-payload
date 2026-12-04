@@ -35,7 +35,10 @@ composer require rasuvaeff/prompt-payload
 - `ToonDecoder` decodes TOON v4.4: objects → `JsonObject`, arrays → lists (`{}`
   and `[]` stay apart); strict by default (spec §14), `strict: false` applies the
   §14.4 recoveries; errors throw `InvalidToon` (`toonLine`, `reason`). Ints that
-  fit `int` → int, other numbers → float.
+  fit `int` → int, other numbers → float; a number beyond float range and nesting
+  deeper than 512 levels are errors.
+- Read a `JsonObject` with `has($key)`, `get($key)` (throws `OutOfBoundsException`),
+  `keys()`, `pairs()`, `foreach`, or `toArray()` (recursive, lossy: `{}` → `[]`).
 - Put `formatHint` before the block in the prompt; it is empty for compact JSON.
 - Sizes are bytes; no tokenizer ships. Implement `SizeMetric` for tokens.
 
@@ -84,6 +87,7 @@ $json->text;                // {"city":"Москва/Moscow","ratio":1}  (Unicod
 (new MarkdownTableEncoder())->encode($rows)->text; // "|id|name|\n|-|-|\n|1|Ann|\n|2|Bob, Jr.|"
 
 $decoded = (new ToonDecoder())->decode("users[2]{id,name}:\n  1,Ann\n  2,Bob"); // JsonObject
+$decoded->get('users')[1]->get('name'); // 'Bob'
 new ToonDecoder(strict: false, indent: 4);
 (new ToonDecoder())->validate($text); // list<InvalidToon>: trailing-space lines, then the first decode error
 try {

@@ -74,7 +74,7 @@ $prompt = ($payload->formatHint === '' ? '' : $payload->formatHint . "\n") . $pa
   to choose by tokens. Byte order matched token order on our measurements
   except for tab against comma, which is why comma is the default delimiter.
 - `toonDelimiter:` and `toonIndent:` configure the TOON candidate.
-- Choosing costs about twice the explicit encoder it ends up picking (every
+- Choosing costs about 1.5 times the explicit encoder it ends up picking (every
   candidate is written once).
 
 ### Data model
@@ -93,6 +93,10 @@ use Rasuvaeff\PromptPayload\JsonObject;
 
 JsonObject::fromPairs([['0', 'zero'], ['', 'empty']]); // {"0":"zero","":"empty"}
 JsonObject::fromArray([]);                             // {} rather than []
+
+$object->has('0');   // true
+$object->get('0');   // 'zero'; OutOfBoundsException when absent
+$object->toArray();  // plain PHP array, recursively; lossy: {} becomes [], "0" an int key
 ```
 
 Anything else (`NAN`/`INF`, invalid UTF-8, resources, closures, other objects,
@@ -139,7 +143,8 @@ the cell types are lost on reading. Nested values are still refused.
 The Markdown table is written compactly (`|a|b|`, delimiter row `|-|-|`, LF
 between rows). Cells are verbatim except `\` and `|`, which get a backslash; a
 cell a table cannot hold as written (a line break, a control character, leading
-or trailing whitespace) is refused.
+or trailing whitespace) is refused. Other Markdown markup in a cell (`*`, `` ` ``,
+`<b>`) is not escaped: the block is data for a model, not a page to render.
 
 ### Decoding TOON
 
@@ -170,7 +175,12 @@ new ToonDecoder(strict: false, indent: 4);
   applies exactly the five recoveries of §14.4.
 - Numbers: a token without fraction or exponent that fits a PHP `int` becomes
   an `int`, every other number a `float` (an integer beyond `PHP_INT_MAX`
-  becomes an approximate `float`); `-0` is `0`.
+  becomes an approximate `float`); `-0` is `0`. A number beyond the float range
+  (`1e400`) is an error, never `INF`.
+- Nesting deeper than 512 levels is an error, the same limit the encoders have,
+  so whatever decodes can be encoded again.
+- Reading is linear in the document; the decoded value takes roughly 0.7 KB per
+  table row of two cells.
 - Input is bytes: ill-formed UTF-8 is an error, never replaced.
 - `validate()` reports what a validator should (§13.3): every line with
   trailing spaces, then the first decode error; an empty list means valid.
@@ -199,7 +209,7 @@ break adds no line, an empty block has 0 lines.
 | `ToonDelimiter` | `Comma`, `Tab`, `Pipe` |
 | `EncodedPayload` | `text`, `notation`, `formatHint`, `bytes`, `lines`, `compactJsonBytes`, `vsCompactJsonPercent` |
 | `Notation` | `Toon`, `Csv`, `CompactJson`, `MarkdownTable` |
-| `JsonObject` | ordered string-keyed object: `fromPairs()`, `fromArray()`, `keys()`, `pairs()`, iterable, countable |
+| `JsonObject` | ordered string-keyed object: `fromPairs()`, `fromArray()`, `has()`, `get()`, `keys()`, `pairs()`, `toArray()`, iterable, countable |
 | `SizeMetric` / `ByteSizeMetric` | size of prompt text |
 | `InvalidPayload` | `path` and `reason` of a refused value |
 

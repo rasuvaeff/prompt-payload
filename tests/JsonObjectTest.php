@@ -14,6 +14,33 @@ use Testo\Test;
 #[Covers(JsonObject::class)]
 final class JsonObjectTest
 {
+    public function readsValuesByKey(): void
+    {
+        $object = JsonObject::fromPairs([['0', 'zero'], ['', null], ['a', 1]]);
+
+        Assert::true($object->has('0') && $object->has('') && $object->has('a'));
+        Assert::false($object->has('b'));
+        Assert::same([$object->get('0'), $object->get(''), $object->get('a')], ['zero', null, 1]);
+    }
+
+    public function getThrowsOnAnAbsentKey(): void
+    {
+        Expect::exception(\OutOfBoundsException::class)->withMessage('No key "b"');
+
+        JsonObject::fromPairs([['a', 1]])->get('b');
+    }
+
+    public function convertsToAPlainArrayRecursively(): void
+    {
+        $object = JsonObject::fromPairs([
+            ['a', JsonObject::fromPairs([['b', [JsonObject::fromPairs([['c', 1]]), 2]]])],
+            ['e', JsonObject::fromPairs([])],
+            ['7', 'x'],
+        ]);
+
+        Assert::same($object->toArray(), ['a' => ['b' => [['c' => 1], 2]], 'e' => [], 7 => 'x']);
+    }
+
     public function keepsKeysAsStringsInInsertionOrder(): void
     {
         $object = JsonObject::fromPairs([['b', 1], ['0', 2], ['', 3], ["\0a", 4]]);

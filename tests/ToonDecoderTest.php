@@ -15,6 +15,7 @@ use Rasuvaeff\PromptPayload\InvalidToon;
 use Rasuvaeff\PromptPayload\JsonObject;
 use Rasuvaeff\PromptPayload\Tests\Support\JsonModel;
 use Rasuvaeff\PromptPayload\ToonDecoder;
+use Rasuvaeff\PromptPayload\ToonEncoder;
 use Testo\Assert;
 use Testo\Codecov\Covers;
 use Testo\Data\DataProvider;
@@ -146,6 +147,9 @@ final class ToonDecoderTest
         yield 'bad escape' => ['a: "\q"', 1, 'invalid escape "\q"'];
         yield 'short unicode escape' => ['a: "\u12"', 1, '\u needs four hex digits'];
         yield 'surrogate escape' => ['a: "\uD83D"', 1, 'surrogate escapes are not allowed'];
+        yield 'number beyond the float range' => ["a: 1\nb: 1e400", 2, 'number is out of range'];
+        yield 'negative number beyond the float range' => ['-1e400', 1, 'number is out of range'];
+        yield 'duplicate field far apart' => ['t[1]{a,b,c,a}:', 1, 'duplicate field "a"'];
         yield 'ill-formed UTF-8' => ["a: 1\nb: \xC3", 2, 'ill-formed UTF-8'];
         yield 'blank line after a nested list, inside the outer one' => ["a[2]:\n  - [1]:\n    - x\n\n  - [1]:\n    - y", 4, 'blank line inside an array or table'];
         yield 'over-indented line after a list item' => ["a[2]:\n  - x\n    - y", 3, 'line is indented deeper than its scope'];
@@ -194,6 +198,91 @@ final class ToonDecoderTest
         $decoded = (new ToonDecoder(strict: false))->decode("a: 1\nb: 2\na: 3\nt[1]{x,x}:\n  4,5");
 
         Assert::same(JsonModel::of($decoded), ['object' => [['a', 3], ['b', 2], ['t', ['array' => [['object' => [['x', 5]]]]]]]]);
+    }
+
+    public function theLargestFiniteNumberDecodes(): void
+    {
+        Assert::same((new ToonDecoder())->decode('1.7976931348623157e308'), PHP_FLOAT_MAX);
+    }
+
+    #[DataProvider('deepestProvider')]
+    public function acceptsTheNestingTheEncodersAccept(string $toon): void
+    {
+        $decoded = (new ToonDecoder())->decode($toon);
+
+        Assert::same((new ToonEncoder())->encode($decoded)->text, $toon);
+    }
+
+    public static function deepestProvider(): iterable
+    {
+        yield 'objects' => [self::nested(510) . 'k:'];
+        yield 'empty list at the bottom' => [self::nested(510) . 'k: []'];
+        yield 'inline list at the bottom' => [self::nested(510) . 'k[2]: 1,2'];
+        yield 'table at the bottom' => [self::nested(509) . "k[1]{a}:\n" . str_repeat('  ', 510) . '1'];
+        yield 'nested group at the bottom' => [self::nested(508) . "k[2]{a{b}}:\n" . str_repeat('  ', 509) . "1\n" . str_repeat('  ', 509) . '2'];
+        yield 'empty object in a list' => [self::nested(509) . "k[2]:\n" . str_repeat('  ', 510) . "-\n" . str_repeat('  ', 510) . '- x'];
+    }
+
+    #[DataProvider('tooDeepProvider')]
+    public function rejectsDeeperNesting(string $toon, int $line): void
+    {
+        try {
+            (new ToonDecoder())->decode($toon);
+        } catch (InvalidToon $error) {
+            Assert::same([$error->toonLine, $error->reason], [$line, 'nesting is deeper than 512 levels']);
+
+            return;
+        }
+
+        Assert::fail('Expected InvalidToon');
+    }
+
+    public static function tooDeepProvider(): iterable
+    {
+        yield 'objects' => [self::nested(511) . 'k:', 512];
+        yield 'empty list' => [self::nested(511) . 'k: []', 512];
+        yield 'inline list' => [self::nested(511) . 'k[2]: 1,2', 512];
+        yield 'table rows' => [self::nested(510) . "k[1]{a}:\n" . str_repeat('  ', 511) . '1', 511];
+        yield 'nested group' => [self::nested(509) . "k[1]{a{b}}:\n" . str_repeat('  ', 510) . '1', 510];
+        yield 'empty object in a list' => [self::nested(510) . "k[1]:\n" . str_repeat('  ', 511) . '-', 512];
+        yield 'empty list in a list' => [self::nested(510) . "k[1]:\n" . str_repeat('  ', 511) . '- []', 512];
+        yield 'object in a list' => [self::nested(510) . "k[1]:\n" . str_repeat('  ', 511) . '- a: 1', 512];
+    }
+
+    public function theDecoderForgetsTheDepthOfAFailedDocument(): void
+    {
+        $decoder = new ToonDecoder();
+
+        try {
+            $decoder->decode(self::nested(511) . 'k:');
+        } catch (InvalidToon) {
+        }
+
+        Assert::instanceOf($decoder->decode(self::nested(510) . 'k:'), JsonObject::class);
+    }
+
+    public function aWideHeaderDecodesInLinearTime(): void
+    {
+        $names = array_map(static fn(int $i): string => 'f' . $i, range(1, 20_000));
+        $decoded = (new ToonDecoder())->decode('t[1]{' . implode(',', $names) . "}:\n  " . implode(',', range(1, 20_000)));
+
+        Assert::instanceOf($decoded, JsonObject::class);
+        $rows = $decoded->get('t');
+        Assert::true(\is_array($rows) && $rows[0] instanceof JsonObject && $rows[0]->get('f20000') === 20_000);
+    }
+
+    /**
+     * $levels nested `k:` lines, each one level deeper, ending with the indent of the next.
+     */
+    private static function nested(int $levels): string
+    {
+        $toon = '';
+
+        for ($depth = 0; $depth < $levels; ++$depth) {
+            $toon .= str_repeat('  ', $depth) . "k:\n";
+        }
+
+        return $toon . str_repeat('  ', $levels);
     }
 
     public function anErrorWithoutALineSaysSo(): void

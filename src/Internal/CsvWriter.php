@@ -19,6 +19,13 @@ final readonly class CsvWriter
 {
     public static function render(mixed $rows, bool $scalarsAsText = false): string|InvalidPayload
     {
+        return $scalarsAsText
+            ? CompactJsonWriter::withShortestFloats(static fn(): string|InvalidPayload => self::table($rows, scalarsAsText: true))
+            : self::table($rows, scalarsAsText: false);
+    }
+
+    private static function table(mixed $rows, bool $scalarsAsText): string|InvalidPayload
+    {
         if (!\is_array($rows) || $rows === []) {
             return new InvalidPayload(Path::ROOT, 'CSV needs a non-empty list of objects');
         }
@@ -90,7 +97,7 @@ final readonly class CsvWriter
             $cell = $pair[1];
 
             if ($scalarsAsText && ($cell === null || \is_int($cell) || \is_float($cell) || \is_bool($cell))) {
-                $cell = CompactJsonWriter::write($cell);
+                $cell = CompactJsonWriter::scalar($cell);
             }
 
             if (!\is_string($cell)) {

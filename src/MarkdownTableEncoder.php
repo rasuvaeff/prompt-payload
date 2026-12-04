@@ -19,7 +19,7 @@ use Rasuvaeff\PromptPayload\Internal\PayloadNormalizer;
  */
 final readonly class MarkdownTableEncoder implements PayloadEncoder
 {
-    public const string FORMAT_HINT = 'Markdown table: the first row is the header, every value is a string, \| is a literal pipe.';
+    public const string FORMAT_HINT = 'Markdown table: the first row is the header, every value is a string, \| is a literal pipe and \\\\ a literal backslash.';
 
     #[\Override]
     public function encode(mixed $payload): EncodedPayload

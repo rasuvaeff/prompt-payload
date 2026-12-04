@@ -54,6 +54,11 @@ final readonly class ToonWriter
 
     public function write(mixed $normalized): string
     {
+        return CompactJsonWriter::withShortestFloats(fn(): string => $this->document($normalized));
+    }
+
+    private function document(mixed $normalized): string
+    {
         $lines = [];
 
         if ($normalized instanceof JsonObject) {
@@ -397,16 +402,7 @@ final readonly class ToonWriter
             return '0';
         }
 
-        $precision = ini_get('serialize_precision');
-        ini_set('serialize_precision', '-1');
-
-        try {
-            $shortest = var_export($value, return: true);
-        } finally {
-            if ($precision !== false) {
-                ini_set('serialize_precision', $precision);
-            }
-        }
+        $shortest = var_export($value, return: true);
 
         preg_match('/\A(-?)(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?\z/i', $shortest, $m);
         $sign = $m[1];

@@ -84,6 +84,14 @@ make release-check
   spec means re-importing the corpus first.
 - **The decoder's scanner is the hot path.** `Internal\Toon\Text::find()` and
   `unquote()` jump with `strcspn`; a byte-by-byte rewrite doubled decode time.
+- **The decoder reads untrusted text (model output).** Keep it linear: lines come
+  from the `Lines` cursor one at a time, field names are checked through a set,
+  cells are read by index. It returns only JSON-model values (no `INF`) and
+  enforces the encoders' 512-level limit, so every decoded value encodes again;
+  `ToonDecoderTest` pins both bounds. Only `InvalidToon` may leave `decode()`.
+- **`serialize_precision` is switched once per document**, in
+  `CompactJsonWriter::withShortestFloats()`; writers inside it call `var_export`
+  or `CompactJsonWriter::scalar()` and never touch the ini themselves.
 - **The TOON corpus is MIT and stays in `tests/`.** `tests/` is export-ignored,
   so the corpus never ships in the BSD-3-Clause archive. Move the pin only
   through `bin/import-toon-fixtures`; `CorpusTest` fails on a partial import.

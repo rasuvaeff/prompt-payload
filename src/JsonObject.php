@@ -73,6 +73,47 @@ final readonly class JsonObject implements \IteratorAggregate, \Countable
         return $this->pairs;
     }
 
+    public function has(string $key): bool
+    {
+        foreach ($this->pairs as $pair) {
+            if ($pair[0] === $key) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The value under the key; a linear scan of the pairs.
+     *
+     * @throws \OutOfBoundsException when the key is absent
+     */
+    public function get(string $key): mixed
+    {
+        foreach ($this->pairs as $pair) {
+            if ($pair[0] === $key) {
+                return $pair[1];
+            }
+        }
+
+        throw new \OutOfBoundsException(\sprintf('No key "%s"', $key));
+    }
+
+    /**
+     * A plain PHP array, nested JsonObjects included. Lossy the PHP way: an
+     * empty object becomes `[]` and keys like "0" become integers.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function toArray(): array
+    {
+        return array_combine(
+            array_map(static fn(array $pair): string => $pair[0], $this->pairs),
+            array_map(static fn(array $pair): mixed => self::plain($pair[1]), $this->pairs),
+        );
+    }
+
     #[\Override]
     public function count(): int
     {
@@ -88,5 +129,14 @@ final readonly class JsonObject implements \IteratorAggregate, \Countable
         foreach ($this->pairs as $pair) {
             yield $pair[0] => $pair[1];
         }
+    }
+
+    private static function plain(mixed $value): mixed
+    {
+        if ($value instanceof self) {
+            return $value->toArray();
+        }
+
+        return \is_array($value) ? array_map(self::plain(...), $value) : $value;
     }
 }

@@ -13,7 +13,7 @@ namespace Rasuvaeff\PromptPayload\Internal\Toon;
 final readonly class Line
 {
     /**
-     * @param positive-int $number 1-based line of the document
+     * @param int $number 1-based line of the document
      */
     public function __construct(
         public int $number,

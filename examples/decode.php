@@ -22,6 +22,7 @@ $toon = <<<'TOON'
 
 $value = (new ToonDecoder())->decode($toon);
 echo (new CompactJsonEncoder())->encode($value)->text, "\n"; // `extra` is {}, `tags` is []
+echo $value->get('match')->get('score'), ' at ', $value->get('goals')[0]->get('minute'), "'\n";
 
 // Strict mode catches a truncated table.
 try {
@@ -31,7 +32,7 @@ try {
 }
 
 // Non-strict mode applies the spec's recoveries instead.
-echo \count((array) (new ToonDecoder(strict: false))->decode("goals[3]: 12,77")->pairs()[0][1]), " goals\n";
+echo \count((array) (new ToonDecoder(strict: false))->decode("goals[3]: 12,77")->get('goals')), " goals\n";
 
 // validate() also reports trailing spaces.
 foreach ((new ToonDecoder())->validate("a: 1 \nb[2]: x") as $problem) {

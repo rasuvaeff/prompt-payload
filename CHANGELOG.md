@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CsvEncoder`: RFC 4180 CSV for tables of strings, refusing what it cannot read back as written; `scalarsAsText: true` opts into numbers, booleans and null as text.
 - `MarkdownTableEncoder`: compact GitHub-flavored Markdown table for tables of strings.
 - `ToonEncoder` (+ `ToonDelimiter`): own TOON spec v4.4 encoder; `{}` and `"0"` keys written exactly.
-- `ToonDecoder` + `InvalidToon`: own TOON spec v4.4 decoder, strict and non-strict, objects as `JsonObject` so `{}` and `[]` stay apart; `validate()`.
-- `EncodedPayload`, `Notation`, `JsonObject`, `SizeMetric`/`ByteSizeMetric`, `InvalidPayload` with a JSON path.
+- `ToonDecoder` + `InvalidToon`: own TOON spec v4.4 decoder, strict and non-strict, objects as `JsonObject` so `{}` and `[]` stay apart; `validate()`; numbers beyond the float range and nesting deeper than 512 levels are errors.
+- `EncodedPayload`, `Notation`, `JsonObject` (`has()`, `get()`, `toArray()`), `SizeMetric`/`ByteSizeMetric`, `InvalidPayload` with a JSON path.
 - No runtime dependencies.
 - TOON conformance corpus v4.4.0 (MIT) in `tests/`: every encode case byte for byte, every decode case exactly.

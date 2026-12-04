@@ -9,18 +9,18 @@ use Rasuvaeff\PromptPayload\Notation;
 use Rasuvaeff\PromptPayload\ToonDecoder;
 
 /**
- * Reads an encoded block back by its notation, in the sorted array model
- * (the one form all notations can be compared in).
+ * Reads an encoded block back by its notation, in the exact JSON model with
+ * object keys sorted (tables write rows in header order).
  */
 final class Readback
 {
     public static function of(EncodedPayload $payload): mixed
     {
         return match ($payload->notation) {
-            Notation::CompactJson => ArrayModel::sorted(json_decode($payload->text, associative: false, depth: 512, flags: JSON_THROW_ON_ERROR)),
-            Notation::Toon => ArrayModel::sorted((new ToonDecoder())->decode($payload->text)),
-            Notation::Csv => ArrayModel::sorted(self::csvRows($payload->text)),
-            Notation::MarkdownTable => ArrayModel::sorted(self::markdownRows($payload->text)),
+            Notation::CompactJson => JsonModel::sorted(json_decode($payload->text, associative: false, depth: 512, flags: JSON_THROW_ON_ERROR)),
+            Notation::Toon => JsonModel::sorted((new ToonDecoder())->decode($payload->text)),
+            Notation::Csv => JsonModel::sorted(self::csvRows($payload->text)),
+            Notation::MarkdownTable => JsonModel::sorted(self::markdownRows($payload->text)),
         };
     }
 

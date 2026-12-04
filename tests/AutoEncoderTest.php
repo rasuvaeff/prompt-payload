@@ -13,8 +13,8 @@ use Rasuvaeff\PromptPayload\JsonObject;
 use Rasuvaeff\PromptPayload\MarkdownTableEncoder;
 use Rasuvaeff\PromptPayload\Notation;
 use Rasuvaeff\PromptPayload\SizeMetric;
-use Rasuvaeff\PromptPayload\Tests\Support\ArrayModel;
 use Rasuvaeff\PromptPayload\Tests\Support\Failure;
+use Rasuvaeff\PromptPayload\Tests\Support\JsonModel;
 use Rasuvaeff\PromptPayload\Tests\Support\PayloadGenerators;
 use Rasuvaeff\PromptPayload\Tests\Support\Readback;
 use Rasuvaeff\PromptPayload\ToonDelimiter;
@@ -170,7 +170,7 @@ final class AutoEncoderTest
         Classify::when($auto->notation === Notation::MarkdownTable, 'Markdown table');
         Assert::equals($auto, $candidates[$expected]);
         Assert::true($this->size($auto) <= $sizes[Notation::CompactJson->value]);
-        Assert::same(Readback::of($auto), ArrayModel::sorted($value));
+        Assert::same(Readback::of($auto), JsonModel::sorted($value));
     }
 
     public static function choosesTheSmallestApplicableNotationExamples(): iterable
