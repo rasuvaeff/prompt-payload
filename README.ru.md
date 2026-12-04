@@ -16,13 +16,14 @@
 
 ## Статус
 
-До релиза. Compact JSON и CSV готовы; TOON-кодер и `AutoEncoder`, который
-выбирает самую короткую нотацию, появятся до 0.1.0.
+До релиза. TOON, compact JSON и CSV готовы; `AutoEncoder`, который выбирает
+самую короткую нотацию, появится до 0.1.0.
 
 ## Требования
 
 - PHP 8.3+
 - `ext-json`
+- [`helgesverre/toon`](https://github.com/HelgeSverre/toon) ^3.3 (MIT), всегда в режиме спеки TOON v4.4
 
 ## Установка
 
@@ -78,8 +79,24 @@ JsonObject::fromArray([]);                             // {}, а не []
 
 | Кодер | Нотация | Принимает | Пояснение формата |
 |---|---|---|---|
+| `ToonEncoder` | `Notation::Toon` | любое поддерживаемое значение | `$encoder->formatHint()`, называет разделитель |
 | `CompactJsonEncoder` | `Notation::CompactJson` | любое поддерживаемое значение | нет |
 | `CsvEncoder` | `Notation::Csv` | непустой список непустых объектов с одинаковыми колонками в одном порядке и только строковыми значениями | `CsvEncoder::FORMAT_HINT` |
+
+TOON следует [спеке v4.4](https://github.com/toon-format/spec/blob/v4.4.0/SPEC.md):
+однородные массивы объектов становятся таблицами (`rows[2]{id,name}:` и по
+строке на запись), поэтому сильнее всего он выигрывает на таблицах коротких
+значений. На массивах объектов с вложенными объектами он бывает больше
+compact JSON — измеряйте или доверьте выбор `AutoEncoder`.
+`new ToonEncoder(delimiter: ToonDelimiter::Tab, indent: 4)` меняет разделитель
+(по умолчанию запятая; ещё tab и pipe) и отступ (1–16). Целочисленные float
+пишутся целыми, `-0.0` — как `0`, строки таблиц — в порядке заголовка. Пустой
+объект — пустой документ (`''`, 0 байт, 0 строк).
+
+Кодер — адаптер над `helgesverre/toon`: всегда выбирает `SpecVersion::V4_4`
+(библиотека по умолчанию пишет v3.3) и передаёт объекты как `stdClass`, поэтому
+`{}` остаётся объектом, а ключи `"0"`/`""` сохраняются. Полный
+conformance-корпус TOON v4.4.0 гоняется в тестах пакета.
 
 Compact JSON не экранирует Unicode и слеши (экранирование `json_encode` по
 умолчанию обходится намного дороже в токенах на нелатинском тексте) и пишет
@@ -108,6 +125,8 @@ CSV следует RFC 4180: сначала заголовок, CRLF между 
 | `PayloadEncoder` | `encode(mixed $payload): EncodedPayload` |
 | `CompactJsonEncoder` | compact JSON, база для всех сравнений |
 | `CsvEncoder` | CSV по RFC 4180 для таблиц строк |
+| `ToonEncoder` | TOON spec v4.4; `formatHint()` |
+| `ToonDelimiter` | `Comma`, `Tab`, `Pipe` |
 | `EncodedPayload` | `text`, `notation`, `formatHint`, `bytes`, `lines`, `compactJsonBytes`, `vsCompactJsonPercent` |
 | `Notation` | `Toon`, `Csv`, `CompactJson` |
 | `JsonObject` | упорядоченный объект со строковыми ключами: `fromPairs()`, `fromArray()`, `keys()`, `pairs()`, итерируемый, countable |
@@ -131,7 +150,7 @@ CSV следует RFC 4180: сначала заголовок, CRLF между 
 
 | Скрипт | Что показывает | Нужен сервер? |
 |---|---|---|
-| `encode.php` | compact JSON и CSV одной таблицы, размеры, промпт из `formatHint` + `text`, отклонённая CSV-ячейка | нет |
+| `encode.php` | TOON, compact JSON и CSV одной таблицы, размеры, промпт из `formatHint` + `text`, отклонённая CSV-ячейка | нет |
 
 ## Разработка
 
@@ -164,6 +183,10 @@ make release-check
 Корпус conformance-тестов TOON (toon-format/spec v4.4.0, MIT) лежит в
 `tests/ToonConformance/corpus/` вместе с лицензией; `bin/import-toon-fixtures`
 импортирует его заново. `tests/` не входит в дистрибутив пакета.
+`ToonConformanceTest` сравнивает кодирование побайтно. Декодирование
+сравнивается в модели PHP-массивов, в которую декодирует `helgesverre/toon`,
+где `{}` равно `[]`; 18 кейсов, которые эта модель не различает, перечислены в
+тесте.
 
 ## Лицензия
 

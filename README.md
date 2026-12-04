@@ -16,13 +16,14 @@ Token-efficient serialization of structured data for LLM prompts: TOON, CSV and 
 
 ## Status
 
-Pre-release. Compact JSON and CSV are in place; the TOON encoder and the
-`AutoEncoder` that picks the smallest notation land before 0.1.0.
+Pre-release. TOON, compact JSON and CSV are in place; the `AutoEncoder` that
+picks the smallest notation lands before 0.1.0.
 
 ## Requirements
 
 - PHP 8.3+
 - `ext-json`
+- [`helgesverre/toon`](https://github.com/HelgeSverre/toon) ^3.3 (MIT), always run in TOON spec v4.4 mode
 
 ## Installation
 
@@ -77,8 +78,23 @@ cycles, nesting deeper than 512 levels) throws `InvalidPayload`, an
 
 | Encoder | Notation | Accepts | Format hint |
 |---|---|---|---|
+| `ToonEncoder` | `Notation::Toon` | any supported value | `$encoder->formatHint()`, names the delimiter |
 | `CompactJsonEncoder` | `Notation::CompactJson` | any supported value | none |
 | `CsvEncoder` | `Notation::Csv` | non-empty list of non-empty objects with the same columns in the same order and string values only | `CsvEncoder::FORMAT_HINT` |
+
+TOON follows [spec v4.4](https://github.com/toon-format/spec/blob/v4.4.0/SPEC.md):
+uniform arrays of objects become tables (`rows[2]{id,name}:` plus one row per
+line), so it wins most on tables of short values. On arrays of objects with
+nested objects it can be larger than compact JSON — measure, or let the
+`AutoEncoder` choose. `new ToonEncoder(delimiter: ToonDelimiter::Tab, indent: 4)`
+changes the delimiter (comma by default; tab and pipe) and the indent (1–16).
+Integral floats are written as integers, `-0.0` as `0`, and table rows in
+header order. An empty object is an empty document (`''`, 0 bytes, 0 lines).
+
+The encoder is an adapter over `helgesverre/toon` that always selects
+`SpecVersion::V4_4` (the library defaults to v3.3) and hands objects over as
+`stdClass`, so `{}` stays an object and `"0"`/`""` keys survive. The full TOON
+v4.4.0 conformance corpus runs in this package's test suite.
 
 Compact JSON leaves Unicode and slashes unescaped (the default `json_encode`
 escaping costs far more tokens on non-Latin text) and writes floats with the
@@ -107,6 +123,8 @@ break adds no line, an empty block has 0 lines.
 | `PayloadEncoder` | `encode(mixed $payload): EncodedPayload` |
 | `CompactJsonEncoder` | compact JSON, the baseline for every comparison |
 | `CsvEncoder` | RFC 4180 CSV for tables of strings |
+| `ToonEncoder` | TOON spec v4.4; `formatHint()` |
+| `ToonDelimiter` | `Comma`, `Tab`, `Pipe` |
 | `EncodedPayload` | `text`, `notation`, `formatHint`, `bytes`, `lines`, `compactJsonBytes`, `vsCompactJsonPercent` |
 | `Notation` | `Toon`, `Csv`, `CompactJson` |
 | `JsonObject` | ordered string-keyed object: `fromPairs()`, `fromArray()`, `keys()`, `pairs()`, iterable, countable |
@@ -130,7 +148,7 @@ documented public API.
 
 | Script | Shows | Needs server? |
 |---|---|---|
-| `encode.php` | compact JSON and CSV of one table, sizes, a prompt from `formatHint` + `text`, refused CSV cell | no |
+| `encode.php` | TOON, compact JSON and CSV of one table, sizes, a prompt from `formatHint` + `text`, refused CSV cell | no |
 
 ## Development
 
@@ -163,6 +181,9 @@ make release-check
 The TOON conformance corpus (toon-format/spec v4.4.0, MIT) lives in
 `tests/ToonConformance/corpus/` with its license; `bin/import-toon-fixtures`
 re-imports it. `tests/` is not part of the distributed package.
+`ToonConformanceTest` compares encoding byte for byte. Decoding is compared in
+the PHP-array model `helgesverre/toon` decodes into, where `{}` equals `[]`;
+the 18 cases that model cannot settle are listed in the test.
 
 ## License
 

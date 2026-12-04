@@ -1,7 +1,7 @@
 # prompt-payload
 
 Token-efficient serialization of structured data for LLM prompts. Pre-release:
-compact JSON and CSV now; TOON and AutoEncoder before 0.1.0.
+TOON, compact JSON and CSV now; AutoEncoder before 0.1.0.
 
 Install:
 
@@ -20,6 +20,10 @@ composer require rasuvaeff/prompt-payload
   `path` (`$.rows[2].name`) and `reason`. Nesting limit: 512 levels.
 - `CsvEncoder` accepts only a non-empty list of non-empty objects with the same
   columns in the same order and string values; no control characters but CR/LF.
+- `ToonEncoder` writes TOON spec v4.4 (via helgesverre/toon, forced to V4_4).
+  It shines on uniform tables; on arrays of objects with nested objects it can
+  be larger than compact JSON. Integral floats → ints, -0.0 → 0, table rows in
+  header order, `{}` → empty document ''.
 - Put `formatHint` before the block in the prompt; it is empty for compact JSON.
 - Sizes are bytes; no tokenizer ships. Implement `SizeMetric` for tokens.
 
@@ -31,6 +35,8 @@ use Rasuvaeff\PromptPayload\CsvEncoder;
 use Rasuvaeff\PromptPayload\InvalidPayload;
 use Rasuvaeff\PromptPayload\JsonObject;
 use Rasuvaeff\PromptPayload\Notation;
+use Rasuvaeff\PromptPayload\ToonDelimiter;
+use Rasuvaeff\PromptPayload\ToonEncoder;
 
 $rows = [
     ['id' => '1', 'name' => 'Ann'],
@@ -45,6 +51,11 @@ $csv->bytes;                // strlen($csv->text)
 $csv->lines;                // 3 (CRLF = one break, a final break adds none)
 $csv->compactJsonBytes;     // bytes of the same rows as compact JSON
 $csv->vsCompactJsonPercent; // 100 * (bytes / compactJsonBytes - 1)
+
+$toon = (new ToonEncoder())->encode(['users' => [['id' => 1, 'name' => 'Ann'], ['id' => 2, 'name' => 'Bob']]]);
+$toon->text;         // "users[2]{id,name}:\n  1,Ann\n  2,Bob"
+$toon->formatHint;   // same as (new ToonEncoder())->formatHint()
+new ToonEncoder(delimiter: ToonDelimiter::Tab, indent: 4); // Comma (default) | Tab | Pipe; indent 1..16
 
 $json = (new CompactJsonEncoder())->encode(['city' => 'Москва/Moscow', 'ratio' => 1.0]);
 $json->text;                // {"city":"Москва/Moscow","ratio":1}  (Unicode and slashes unescaped)

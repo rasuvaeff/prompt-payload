@@ -25,7 +25,8 @@
     },
     "require": {
         "php": "8.3 - 8.6",
-        "ext-json": "*"
+        "ext-json": "*",
+        "helgesverre/toon": "^3.3"
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.51",

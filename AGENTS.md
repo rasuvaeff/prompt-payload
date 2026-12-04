@@ -6,11 +6,11 @@ Guidance for AI agents working on this package. Read before changing code.
 
 `rasuvaeff/prompt-payload` (`Rasuvaeff\PromptPayload`) serializes JSON-shaped PHP
 values for LLM prompts and reports their size against compact JSON. Public API:
-`PayloadEncoder` with `CompactJsonEncoder` and `CsvEncoder` (TOON and
-`AutoEncoder` follow, plan in the monorepo `_plans/PROMPT-PAYLOAD-PACKAGE-PLAN.md`),
-`EncodedPayload`, `Notation`, `JsonObject`, `SizeMetric`/`ByteSizeMetric`,
+`PayloadEncoder` with `ToonEncoder`, `CompactJsonEncoder` and `CsvEncoder`
+(`AutoEncoder` follows, plan in the monorepo `_plans/PROMPT-PAYLOAD-PACKAGE-PLAN.md`),
+`ToonDelimiter`, `EncodedPayload`, `Notation`, `JsonObject`, `SizeMetric`/`ByteSizeMetric`,
 `InvalidPayload`. `Internal\` holds the input normalizer, the JSON path helper
-and the compact JSON writer, all `@internal`.
+the compact JSON writer and `ToonDecoder` (tests only for now), all `@internal`.
 
 ## Golden rules
 
@@ -66,6 +66,21 @@ make release-check
 - **CSV cells are strings only.** Coercing numbers or `null` to text would make
   the output smaller and unreadable back as the same value; a numbers-as-text
   mode is a 0.2.0 candidate behind an explicit flag, never the default.
+- **TOON is `helgesverre/toon` in V4_4 mode, always.** The library defaults to
+  v3.3; every `EncodeOptions`/`DecodeOptions` the adapters build names
+  `SpecVersion::V4_4`. Never hand a `JsonObject` to the library: it reads public
+  properties, finds none and writes `{}` without an error. `ToonEncoder` converts
+  the normalized tree to `stdClass` by array cast, which keeps `"0"`, `""` and
+  NUL-led keys (property assignment throws on the last).
+- **The dependency decodes objects into PHP arrays.** `{}` and `[]`, `{"0":x}` and
+  `[x]` collapse in `ToonDecoder`. Decode conformance and round-trip properties
+  compare in that array model (`tests/Support/ArrayModel`); the exact forms are
+  pinned by encode text. `ToonConformanceTest::ARRAY_MODEL_ONLY` lists the
+  corpus cases the model cannot settle and must match the corpus. A public
+  decoder needs an upstream option for `stdClass` output or an own parser.
+- **Raising the `helgesverre/toon` constraint needs a green corpus.** A red
+  `ToonConformanceTest` blocks the bump; error cases count only as a
+  `DecodeException`, and an unknown corpus option fails the test.
 - **The TOON corpus is MIT and stays in `tests/`.** `tests/` is export-ignored,
   so the corpus never ships in the BSD-3-Clause archive. Move the pin only
   through `bin/import-toon-fixtures`; `CorpusTest` fails on a partial import.

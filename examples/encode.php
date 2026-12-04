@@ -9,6 +9,7 @@ use Rasuvaeff\PromptPayload\CsvEncoder;
 use Rasuvaeff\PromptPayload\EncodedPayload;
 use Rasuvaeff\PromptPayload\InvalidPayload;
 use Rasuvaeff\PromptPayload\JsonObject;
+use Rasuvaeff\PromptPayload\ToonEncoder;
 
 $messages = [
     ['author' => 'anna', 'posted' => '2026-12-01 19:02', 'text' => 'Great match, "finally"!'],
@@ -22,7 +23,7 @@ $prompt = static fn(EncodedPayload $payload): string => implode("\n", array_filt
     "```{$payload->notation->value}\n{$payload->text}\n```",
 ]));
 
-foreach ([new CompactJsonEncoder(), new CsvEncoder()] as $encoder) {
+foreach ([new CompactJsonEncoder(), new ToonEncoder(), new CsvEncoder()] as $encoder) {
     $payload = $encoder->encode($messages);
 
     printf(
@@ -35,6 +36,14 @@ foreach ([new CompactJsonEncoder(), new CsvEncoder()] as $encoder) {
         $prompt($payload),
     );
 }
+
+// Nested objects: TOON can be larger than compact JSON here.
+$feed = [
+    ['id' => 101, 'author' => ['id' => 7, 'name' => 'anna'], 'reply_to' => null, 'text' => 'Goal!'],
+    ['id' => 102, 'author' => ['id' => 9, 'name' => 'oleg'], 'reply_to' => ['id' => 101, 'author' => 'anna'], 'text' => 'Yes'],
+    ['id' => 103, 'author' => ['id' => 7, 'name' => 'anna'], 'reply_to' => ['id' => 102, 'author' => 'oleg'], 'text' => 'Again'],
+];
+printf("TOON %+.1f%% vs compact JSON on a nested feed\n\n", (new ToonEncoder())->encode($feed)->vsCompactJsonPercent);
 
 // JsonObject keeps keys a PHP array would lose or turn into a list.
 echo (new CompactJsonEncoder())->encode(JsonObject::fromPairs([['0', 'zero'], ['', 'empty']]))->text, "\n";

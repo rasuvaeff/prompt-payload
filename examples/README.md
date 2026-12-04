@@ -8,4 +8,4 @@ docker run --rm -v "$PWD":/app -w /app composer:2 php examples/encode.php
 
 | Script | Shows | Needs server? |
 |---|---|---|
-| `encode.php` | One table encoded as compact JSON and CSV, sizes compared with compact JSON, a prompt built from `formatHint` + `text`, `JsonObject` keys, a refused CSV cell | no |
+| `encode.php` | One table encoded as compact JSON, TOON and CSV, TOON on a nested feed, sizes compared with compact JSON, a prompt built from `formatHint` + `text`, `JsonObject` keys, a refused CSV cell | no |

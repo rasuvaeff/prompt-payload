@@ -62,6 +62,7 @@ final class EncodedPayloadTest
         yield 'only a break' => ["\n", 1];
         yield 'two final breaks' => ["a\n\n", 2];
         yield 'two final CRLF' => ["a\r\n\r\n", 2];
+        yield 'leading blank lines' => ["\n\na\n", 3];
         yield 'break inside a quoted CSV field' => ["h\r\n\"x\ny\"", 3];
     }
 
