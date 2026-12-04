@@ -56,6 +56,30 @@ final class CsvEncoderTest
         yield 'looks like a number' => ['1', '1'];
     }
 
+    public function writesScalarsAsTextOnRequest(): void
+    {
+        $encoded = (new CsvEncoder(scalarsAsText: true))->encode([
+            ['n' => 42, 'f' => 1.5, 'big' => 1.0E25, 'b' => true, 'x' => false, 'z' => null, 's' => '7'],
+        ]);
+
+        Assert::same($encoded->text, "n,f,big,b,x,z,s\r\n42,1.5,1.0e+25,true,false,null,7");
+        Assert::same($encoded->formatHint, CsvEncoder::SCALARS_AS_TEXT_HINT);
+    }
+
+    public function scalarsAsTextStillRefusesNestedValues(): void
+    {
+        $failure = Failure::of(static fn(): mixed => (new CsvEncoder(scalarsAsText: true))->encode([['a' => 1, 'b' => [1]]]));
+
+        Assert::same([$failure->path, $failure->reason], ['$[0].b', 'a CSV cell must be a string, array given']);
+    }
+
+    public function refusesNumbersByDefault(): void
+    {
+        $failure = Failure::of(static fn(): mixed => (new CsvEncoder())->encode([['a' => 1]]));
+
+        Assert::same([$failure->path, $failure->reason], ['$[0].a', 'a CSV cell must be a string, int given']);
+    }
+
     public function quotesColumnNames(): void
     {
         Assert::same((new CsvEncoder())->encode([JsonObject::fromPairs([['', 'x'], ['a,b', 'y']])])->text, "\"\",\"a,b\"\r\nx,y");

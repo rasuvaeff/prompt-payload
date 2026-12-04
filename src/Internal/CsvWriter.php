@@ -10,13 +10,14 @@ use Rasuvaeff\PromptPayload\JsonObject;
 /**
  * Writes a normalized table of strings as RFC 4180 CSV, or returns why the
  * value is not such a table, so the format selector can skip CSV without
- * paying for an exception.
+ * paying for an exception. With $scalarsAsText, a number, boolean or null cell
+ * is written as its compact JSON text.
  *
  * @internal
  */
 final readonly class CsvWriter
 {
-    public static function render(mixed $rows): string|InvalidPayload
+    public static function render(mixed $rows, bool $scalarsAsText = false): string|InvalidPayload
     {
         if (!\is_array($rows) || $rows === []) {
             return new InvalidPayload(Path::ROOT, 'CSV needs a non-empty list of objects');
@@ -46,7 +47,7 @@ final readonly class CsvWriter
                 return new InvalidPayload($rowPath, 'a CSV row must have the columns of the first row, in the same order');
             }
 
-            $record = self::record($row, $rowPath);
+            $record = self::record($row, $rowPath, $scalarsAsText);
 
             if ($record instanceof InvalidPayload) {
                 return $record;
@@ -81,12 +82,16 @@ final readonly class CsvWriter
     /**
      * @param non-empty-string $rowPath
      */
-    private static function record(JsonObject $row, string $rowPath): string|InvalidPayload
+    private static function record(JsonObject $row, string $rowPath, bool $scalarsAsText): string|InvalidPayload
     {
         $cells = [];
 
         foreach ($row->pairs() as $pair) {
             $cell = $pair[1];
+
+            if ($scalarsAsText && ($cell === null || \is_int($cell) || \is_float($cell) || \is_bool($cell))) {
+                $cell = CompactJsonWriter::write($cell);
+            }
 
             if (!\is_string($cell)) {
                 return new InvalidPayload(Path::key($rowPath, $pair[0]), \sprintf('a CSV cell must be a string, %s given', get_debug_type($cell)));
